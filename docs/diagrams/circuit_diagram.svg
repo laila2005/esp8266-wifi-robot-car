@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" width="1500" height="1000" font-family="Arial, Helvetica, sans-serif">
-  <rect width="1500" height="1000" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1020" width="1500" height="1020" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1500" height="1020" fill="#ffffff"/>
 
   <!-- ============================ TITLE ============================ -->
   <text x="750" y="48" text-anchor="middle" font-size="26" font-weight="bold" fill="#212121">ESP8266 Wi-Fi 4WD Robot Car: Wiring Diagram</text>
-  <text x="750" y="76" text-anchor="middle" font-size="15" fill="#546e7a">NodeMCU V3 (ESP-12E) + L298N motor driver + 4 DC gear motors + 2S 18650 battery, controlled through Blynk IoT</text>
+  <text x="750" y="76" text-anchor="middle" font-size="15" fill="#546e7a">NodeMCU V3 (ESP-12E) + L298N motor driver + 4 DC gear motors + HC-SR04 sensor + 2S 18650 battery, controlled through Blynk IoT</text>
 
   <!-- ============================ WIRES (drawn first, under parts) ============================ -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -168,6 +168,46 @@
   <rect x="1062" y="756" width="34" height="48" rx="4" fill="#b0bec5" stroke="#607d8b" stroke-width="1.5"/>
   <text x="1079" y="784" text-anchor="middle" font-size="10" font-weight="bold" fill="#263238">USB</text>
 
+  <!-- Sensor pins on the NodeMCU bottom edge (net labels to the HC-SR04) -->
+  <g fill="#ffc107">
+    <rect x="800" y="848" width="12" height="12"/><rect x="860" y="848" width="12" height="12"/>
+  </g>
+  <g text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="12">
+    <text x="806" y="840">D0</text><text x="866" y="840">D7</text>
+  </g>
+  <g fill="none" stroke-width="3.5" stroke-linecap="round">
+    <path d="M806 860 V880" stroke="#00897b"/>
+    <path d="M866 860 V880" stroke="#26a69a" stroke-dasharray="5 3"/>
+  </g>
+  <g font-size="11" font-weight="bold">
+    <text x="800" y="878" text-anchor="end" fill="#00897b">TRIG</text>
+    <text x="874" y="878" fill="#26a69a">ECHO (via divider)</text>
+  </g>
+
+  <!-- ============================ HC-SR04 ============================ -->
+  <g transform="translate(0,-12)">
+  <text x="1110" y="440" font-size="13" font-weight="bold" fill="#004d40">HC-SR04 ultrasonic sensor (front of car)</text>
+  <rect x="1110" y="452" width="200" height="86" rx="6" fill="#1565c0" stroke="#0d47a1" stroke-width="2"/>
+  <g>
+    <circle cx="1160" cy="495" r="30" fill="#cfd8dc" stroke="#78909c" stroke-width="3"/>
+    <circle cx="1160" cy="495" r="18" fill="#455a64"/>
+    <circle cx="1260" cy="495" r="30" fill="#cfd8dc" stroke="#78909c" stroke-width="3"/>
+    <circle cx="1260" cy="495" r="18" fill="#455a64"/>
+  </g>
+  <g fill="#ffc107">
+    <rect x="1310" y="460" width="12" height="10"/><rect x="1310" y="480" width="12" height="10"/>
+    <rect x="1310" y="500" width="12" height="10"/><rect x="1310" y="520" width="12" height="10"/>
+  </g>
+  <g font-size="12" fill="#263238">
+    <text x="1330" y="469"><tspan font-weight="bold">VCC</tspan>  → 5 V (L298N 5V)</text>
+    <text x="1330" y="489"><tspan font-weight="bold" fill="#00897b">TRIG</tspan> → D0 (GPIO16)</text>
+    <text x="1330" y="509"><tspan font-weight="bold" fill="#26a69a">ECHO</tspan> → D7 (GPIO13) *</text>
+    <text x="1330" y="529"><tspan font-weight="bold">GND</tspan>  → common GND</text>
+  </g>
+  <text x="1110" y="560" font-size="11" fill="#546e7a">* ECHO is 5 V: ECHO → 1 kΩ → D7, and D7 → 2 kΩ → GND</text>
+  <text x="1110" y="575" font-size="11" fill="#546e7a">(full detail in sensor_wiring.png)</text>
+  </g>
+
   <!-- ============================ BATTERY ============================ -->
   <rect x="200" y="700" width="280" height="140" rx="12" fill="#eceff1" stroke="#455a64" stroke-width="2"/>
   <text x="340" y="724" text-anchor="middle" font-size="13" font-weight="bold" fill="#263238">2S 18650 Li-ion pack (7.4 to 8.4 V)</text>
@@ -254,5 +294,6 @@
     <text x="40" y="937">2. Unplug the L298N 5V → NodeMCU VIN wire before connecting USB to a PC. Reconnect it to run on battery.</text>
     <text x="40" y="957">3. D3 (GPIO0) and D4 (GPIO2) must be HIGH at boot. If upload or boot fails, unplug IN3/IN4, flash, then reconnect.</text>
     <text x="40" y="977">4. If one side spins backward, swap its two motor wires on the OUT terminals (or set INVERT_LEFT/RIGHT in the code).</text>
+    <text x="40" y="997">5. HC-SR04 ECHO outputs 5 V. Always use the 1 kΩ / 2 kΩ divider into D7. With the sensor unplugged, the car still drives normally.</text>
   </g>
 </svg>
