@@ -5,7 +5,7 @@
 ![Cloud](https://img.shields.io/badge/cloud-Blynk%20IoT-23C48E)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8266) talks to **Blynk IoT** and controls four DC motors through an **L298N** driver. The car has hold-to-move controls, PWM speed control, an emergency stop, four failsafe layers and an ultrasonic sensor that stops it before it drives into an obstacle.
+A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8266) talks to **Blynk IoT** and controls four DC motors through an **L298N** driver. The car has hold-to-move controls, PWM speed control, an emergency stop, four failsafe layers, an ultrasonic sensor that stops it before it drives into an obstacle, and a motor temperature sensor that halves the speed when a motor runs hot.
 
 **In 30 seconds:** one Arduino sketch (`firmware/WiFi_Robot_Car/WiFi_Robot_Car.ino`, C++) plus docs and diagrams. There is no app code in this repo: the controls are Blynk dashboards you configure yourself in the Blynk cloud. The car is steered through the Blynk cloud, so it needs Wi-Fi with internet access (see [What it cannot do (yet)](#what-it-cannot-do-yet)).
 
@@ -34,6 +34,7 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 - **Skid-steer turns:** Left and Right spin the car in place (the two sides run in opposite directions).
 - **Emergency stop:** cuts both motors and blocks all direction input while held.
 - **Obstacle detection:** an HC-SR04 ultrasonic sensor blocks forward driving when something is closer than 25 cm, while backward and turning still work. The live distance shows on both dashboards ([details](docs/HOW_IT_WORKS.md#obstacle-sensor-hc-sr04)).
+- **Motor temperature:** a DHT11/DHT22 on a motor warns on the dashboard above 40 °C and caps the speed at about half above 45 °C until the motor cools ([details](docs/HOW_IT_WORKS.md#motor-temperature-sensor-dht11--dht22)).
 - **Four failsafe layers:** link loss, a 500 ms cloud heartbeat, a 15 s maximum drive time without a new button event, and a 1 s re-arm lockout ([details](docs/HOW_IT_WORKS.md#failsafe-layers)).
 - **No Wi-Fi details in the code:** a WiFiManager captive portal (`RobotCar-Setup`) saves the network from your phone.
 - **Non-blocking firmware:** `BlynkTimer` tasks run the work, and there is no `delay()` call in the sketch. (The one deliberate wait is at boot: it tries the saved Wi-Fi for up to 20 s with the motors off.)
@@ -56,6 +57,8 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 | 2 | 18650 Li-ion cells + 2S holder | ~7.4 V for motors and the L298N 5 V regulator |
 | 1 | HC-SR04 ultrasonic distance sensor | Mounted on the front, facing forward |
 | 2 | 1 kΩ and 2 kΩ resistors | Voltage divider: ECHO is 5 V, ESP8266 pins take 3.3 V |
+| 1 | DHT11 or DHT22 temperature sensor | Taped against one motor |
+| 1 | 10 kΩ resistor | DHT data pull-up (not needed for 3-pin DHT modules) |
 | 1 | Power switch, jumper wires | |
 | 1 | 470–1000 µF capacitor (recommended) | Across the L298N 12 V/GND to stop brown-outs |
 
@@ -75,8 +78,14 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 | HC-SR04 pin | NodeMCU pin | GPIO | Function |
 |---|---|---|---|
 | VCC | 5 V (L298N 5V) | – | Sensor power (needs 5 V) |
-| Trig | D0 | GPIO16 | Trigger pulse |
+| Trig | D8 | GPIO15 | Trigger pulse |
 | Echo | D7 through a 1 kΩ / 2 kΩ divider | GPIO13 | Echo pulse, reduced from 5 V to about 3.3 V |
+| GND | GND | – | Common ground |
+
+| DHT11/DHT22 pin | NodeMCU pin | GPIO | Function |
+|---|---|---|---|
+| VCC | 3V3 | – | Sensor power |
+| DATA | D0, plus 10 kΩ to 3V3 | GPIO16 | Temperature and humidity data |
 | GND | GND | – | Common ground |
 
 ![Circuit diagram](docs/diagrams/circuit_diagram.png)
@@ -102,10 +111,12 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 | V5 | Emergency Stop | Integer | 0–1 | Button (Push, red) |
 | V6 | Distance | Integer | 0–400 cm | Gauge or Value Display (car → dashboard) |
 | V7 | Obstacle | Integer | 0–1 | LED (car → dashboard) |
+| V8 | Motor Temp | Double | 0–80 °C | Gauge or Value Display (car → dashboard) |
+| V9 | Temp Status | Integer | 0–2 (OK / warm / hot) | Value Display or LED (car → dashboard) |
 
 ## Quick start
 
-1. **Blynk:** create the template, the eight datastreams above, both dashboards and a device ([guide](docs/SETUP_GUIDE.md#1-blynk-setup)).
+1. **Blynk:** create the template, the ten datastreams above, both dashboards and a device ([guide](docs/SETUP_GUIDE.md#1-blynk-setup)).
 2. **Credentials:** in `firmware/WiFi_Robot_Car/`, copy `secrets.example.h` to `secrets.h` and paste your device's three `BLYNK_*` lines into it.
 3. **Arduino IDE:** install the ESP8266 board package and the **Blynk** and **WiFiManager** libraries, then select **NodeMCU 1.0 (ESP-12E Module)** ([guide](docs/SETUP_GUIDE.md#2-arduino-ide-setup)).
 4. **Flash** `firmware/WiFi_Robot_Car/WiFi_Robot_Car.ino` and open the Serial Monitor at 115200 baud.
@@ -120,7 +131,7 @@ The full walkthrough is in [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), and the f
 .
 ├── firmware/
 │   └── WiFi_Robot_Car/
-│       ├── WiFi_Robot_Car.ino     # Main sketch (motors, Blynk handlers, failsafes, HC-SR04)
+│       ├── WiFi_Robot_Car.ino     # Main sketch (motors, Blynk handlers, failsafes, sensors)
 │       └── secrets.example.h      # Template for secrets.h (Blynk credentials, git-ignored)
 ├── docs/
 │   ├── SETUP_GUIDE.md             # Blynk, Arduino IDE, flashing, troubleshooting
@@ -138,7 +149,7 @@ The full walkthrough is in [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), and the f
 - [Blynk library](https://github.com/blynkkk/blynk-library) 1.x and [Blynk IoT](https://blynk.io)
 - [WiFiManager](https://github.com/tzapu/WiFiManager) 2.x
 
-The firmware was compile-checked for NodeMCU 1.0 (ESP-12E) with ESP8266 core 3.1.2, Blynk 1.4.0 and WiFiManager 2.0.17 (see [AI_USAGE.md](AI_USAGE.md)). After adding the ultrasonic sensor it was re-measured at 31% of flash, 42% of RAM and 94% of IRAM.
+The firmware was compile-checked for NodeMCU 1.0 (ESP-12E) with ESP8266 core 3.1.2, Blynk 1.4.0 and WiFiManager 2.0.17 (see [AI_USAGE.md](AI_USAGE.md)). After adding the two sensors it was re-measured at 32% of flash, 42% of RAM and 94% of IRAM.
 
 ## What it cannot do (yet)
 
@@ -146,8 +157,9 @@ Gaps found by reading the firmware:
 
 - **Cloud-dependent.** Every command goes phone/browser -> blynk.cloud -> car. There is no local (LAN) control mode, so it will not work without internet access, and latency depends on the cloud round trip.
 - **Continuous driving is capped at 15 s per press.** The 15 s limit counts from the last button press/release, and heartbeat replies do not reset it, so holding one button for more than 15 s stops the car and starts the 1 s lockout (release and press again). This is intentional (`MAX_CONTINUOUS_DRIVE_MS`) but is a real limit.
-- **One sensor, front only.** The HC-SR04 only looks forward, so reversing and turning are not protected, and soft, angled or thin objects can be missed. There is no line following, camera, battery monitoring or odometry. The only telemetry sent back is the distance (V6) and the obstacle flag (V7).
-- **Sensor code not yet tested on the car.** The HC-SR04 code compiles, but it hasn't been run on the hardware yet because the sensor is still being connected.
+- **Limited sensing.** The HC-SR04 only looks forward, so reversing and turning are not protected, and soft, angled or thin objects can be missed. The DHT measures the air next to the motor, not the motor itself, so it reads lower and reacts in seconds rather than instantly; a DHT11 also stops at 50 °C. There is no line following, camera, battery monitoring or odometry. Telemetry is limited to distance, obstacle, motor temperature and temperature status (V6–V9).
+- **No on-car screen yet.** A display is planned but not connected. With both sensors fitted, the only pins left are RX/TX and A0.
+- **Sensor code not yet tested on the car.** The HC-SR04 and DHT code compiles, but it hasn't been run on the hardware yet because the sensors are still being connected.
 - **No autonomous or recorded driving.** Control is manual, one direction at a time; there are no analog/joystick controls (Push buttons are used on purpose, see [HOW_IT_WORKS](docs/HOW_IT_WORKS.md#why-push-buttons-instead-of-a-joystick)).
 - **The failsafe heartbeat uses Blynk messages** (about 5 requests per second while moving). Long sessions count against the Blynk plan's message quota; the heartbeat can be tuned or disabled in the sketch.
 - **The setup hotspot password is public.** `robotcar123` is hard-coded in the sketch (and in this README), so anyone nearby who knows it can join the setup portal while it is open. Change `SETUP_AP_PASS` before relying on it.

@@ -13,7 +13,7 @@ This project used an AI assistant. This file states where it was used, what it p
 - Defined the project: a Wi-Fi controlled 4WD robot car on an ESP8266 NodeMCU, controlled through Blynk IoT from both the web dashboard and the mobile app.
 - Wrote the requirements the AI worked from: the hardware (NodeMCU V3, L298N, 4 DC motors), the full pin map, the Blynk virtual-pin plan (V0–V5), hold-to-move controls, PWM speed control, the emergency stop, the 500 ms failsafe and the non-blocking loop.
 - Chose and assembled the hardware and wired the car.
-- Chose to add the HC-SR04 ultrasonic sensor for obstacle detection, and connect it to the car.
+- Chose to add the HC-SR04 ultrasonic sensor for obstacle detection and a DHT sensor for motor temperature, chose how the car reacts to a hot motor, and connect both sensors to the car.
 - Set up and signed in to my own Blynk and GitHub accounts, and approved each action the AI took in them.
 - Directed the changes along the way, for example asking for Wi-Fi settings that don't have to be edited in the code.
 - Reviewed the code, documentation and diagrams.
@@ -25,6 +25,7 @@ This project used an AI assistant. This file states where it was used, what it p
 |---|---|---|
 | Firmware | Wrote the Arduino sketch from my requirements: motor control, Blynk handlers, the four failsafe layers, and later the WiFiManager setup portal and the `secrets.h` credentials split. Compile-checked it with `arduino-cli` for NodeMCU 1.0. | `firmware/WiFi_Robot_Car/` |
 | Obstacle sensor | Added the HC-SR04 ultrasonic sensor code at my request: interrupt-timed distance measurement, blocking forward driving near obstacles, and sending distance and obstacle state to the dashboard (V6/V7). Compile-checked; not yet tested on the car. Also drew the sensor wiring diagram with the voltage divider. | `firmware/WiFi_Robot_Car/`, `docs/diagrams/sensor_wiring.*` |
+| Motor temperature sensor | Added code for a DHT11/DHT22 on a motor at my request, with my chosen behaviour (warn, then slow down): a custom reader for D0/GPIO16, warning and speed-limit thresholds, and dashboard telemetry (V8/V9). Moved the ultrasonic TRIG pin to D8 to free D0. Compile-checked; not yet tested on the car. | `firmware/WiFi_Robot_Car/`, docs and diagrams |
 | Documentation | Drafted the README, the setup guide and the firmware explanation. | `README.md`, `docs/SETUP_GUIDE.md`, `docs/HOW_IT_WORKS.md` |
 | Diagrams | Produced the system block diagram and circuit diagram as SVG and exported them to PNG. | `docs/diagrams/` |
 | Blynk configuration | With my permission and in my signed-in account, created the template, the six datastreams, the web dashboard and the device in the browser. It also built the mobile dashboard by controlling my phone through screen mirroring. | Not in the repo (Blynk cloud) |
@@ -33,7 +34,7 @@ This project used an AI assistant. This file states where it was used, what it p
 
 ## What was not done by AI
 
-- Building and wiring the physical car, including the ultrasonic sensor.
+- Building and wiring the physical car, including the ultrasonic and temperature sensors.
 - Flashing the board, hardware testing and the recorded test results.
 - The demo video.
 

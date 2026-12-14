@@ -23,7 +23,7 @@ Everything below is done at [blynk.cloud](https://blynk.cloud) and in the **Blyn
 3. Click **Done**.
 
 ### 1.2 Create the datastreams
-Open **Template → Datastreams → + New Datastream → Virtual Pin** and create these eight, then click **Save**:
+Open **Template → Datastreams → + New Datastream → Virtual Pin** and create these ten, then click **Save**:
 
 | Name | Pin | Data type | Min | Max | Default |
 |---|---|---|---|---|---|
@@ -35,8 +35,10 @@ Open **Template → Datastreams → + New Datastream → Virtual Pin** and creat
 | Emergency Stop | V5 | Integer | 0 | 1 | 0 |
 | Distance | V6 | Integer | 0 | 400 | 0 |
 | Obstacle | V7 | Integer | 0 | 1 | 0 |
+| Motor Temp | V8 | Double | 0 | 80 | 0 |
+| Temp Status | V9 | Integer | 0 | 2 | 0 |
 
-For **Distance (V6)**, set **Units** to `Centimeter`. V6 and V7 are written by the car; the dashboard only displays them.
+For **Distance (V6)**, set **Units** to `Centimeter`. For **Motor Temp (V8)**, set **Units** to `Celsius` and **Decimals** to `#.#`. V6–V9 are written by the car; the dashboard only displays them. V9 is `0` = OK, `1` = warm (warning), `2` = hot (speed limited).
 
 ### 1.3 Web dashboard
 1. Open **Template → Web Dashboard → Edit**.
@@ -46,7 +48,8 @@ For **Distance (V6)**, set **Units** to `Centimeter`. V6 and V7 are written by t
 4. Duplicate once more for **Emergency Stop (V5)**. Set the labels to `STOP` / `STOPPED` and make it red.
 5. Add a **Slider** linked to **Speed (V4)**, and keep **Send values on release only** turned on.
 6. Add a **Gauge** linked to **Distance (V6)** and an **LED** linked to **Obstacle (V7)** (red colour).
-7. Click **Save**.
+7. Add a **Gauge** linked to **Motor Temp (V8)** and a **Value Display** (or **Label**) linked to **Temp Status (V9)**.
+8. Click **Save**.
 
 ### 1.4 Mobile dashboard
 The phone dashboard can only be built inside the Blynk IoT app.
@@ -57,8 +60,9 @@ The phone dashboard can only be built inside the Blynk IoT app.
 4. Repeat for **V1**, **V2**, **V3** and **V5**. Colour the V5 button red under **Design → Style**.
 5. Tap **+ → Slider** and link it to **Speed (V4)** (Send on release: on).
 6. Tap **+ → Gauge** (or **Value Display**) for **Distance (V6)**, and **+ → LED** for **Obstacle (V7)**.
-7. Long-press and drag the widgets into a D-pad, as in [the screenshot](screenshots/mobile-dashboard.png). Optionally name each button under **Design → Labels**.
-8. Tap **✕** to save.
+7. Tap **+ → Gauge** for **Motor Temp (V8)** and **+ → Value Display** for **Temp Status (V9)**.
+8. Long-press and drag the widgets into a D-pad, as in [the screenshot](screenshots/mobile-dashboard.png). Optionally name each button under **Design → Labels**.
+9. Tap **✕** to save.
 
 ### 1.5 Create the device and get the credentials
 1. Go to **Devices → + New Device → From template → WiFi Robot Car → Create**.
@@ -142,7 +146,7 @@ The phone dashboard can only be built inside the Blynk IoT app.
 | HC-SR04 | Connect to |
 |---|---|
 | VCC | 5 V: the L298N `5V` terminal (the same rail as NodeMCU `VIN`) |
-| Trig | `D0` |
+| Trig | `D8` (never add a pull-up here: D8 must be LOW at boot) |
 | Echo | `D7` **through a divider**: Echo → 1 kΩ → D7, and D7 → 2 kΩ → GND |
 | GND | Common GND |
 
@@ -150,6 +154,21 @@ The phone dashboard can only be built inside the Blynk IoT app.
 - **Mount it on the front, facing straight ahead,** with no part of the chassis or wires in front of the two "eyes".
 - **Test it before driving.** Type `sonar` in the Serial Monitor to print the distance once per second (type it again to stop). Move your hand in front of the sensor and check that the number follows.
 - **The car works without the sensor.** If it isn't connected yet, the car drives normally and prints one warning. To switch the sensor off completely, set `SONAR_ENABLED = false`.
+
+### 4.2 DHT11 / DHT22 motor temperature sensor
+
+| DHT | Connect to |
+|---|---|
+| VCC (`+`) | `3V3` |
+| DATA (`out` / `S`) | `D0`, plus a **10 kΩ resistor from DATA to 3V3** |
+| GND (`−`) | GND |
+
+- **Pull-up:** 3-pin DHT modules (sensor on a small board) already have the 10 kΩ resistor, so wire them straight. A bare 4-pin DHT needs it added. On a bare sensor, with the grid facing you, the pins are 1 VCC, 2 DATA, 3 unused, 4 GND.
+- **Set the model** in the sketch: `DHT_MODEL = 11` for a blue DHT11, or `22` for a white DHT22. A wrong setting gives wrong numbers.
+- **Mounting:** tape or zip-tie the sensor's grid flat against the motor's casing (the hottest one, usually a rear motor), away from the wheel. It measures the air right at the casing, so it reads a few degrees below the motor itself.
+- **Test it:** type `temp` in the Serial Monitor. Warm the sensor with your fingers and check the number rises.
+- **Limits:** a DHT11 only measures 0–50 °C, which is why the defaults are `TEMP_WARN_C = 40` and `TEMP_LIMIT_C = 45`. With a DHT22 (up to 80 °C) you can raise them.
+- **Without the sensor** the car drives normally with no speed limit and prints one warning. Set `TEMP_SENSOR_ENABLED = false` to switch it off.
 
 ---
 
@@ -164,6 +183,9 @@ The phone dashboard can only be built inside the Blynk IoT app.
 | `fatal error: secrets.h: No such file` | Copy `secrets.example.h` to `secrets.h` (step 1.5). |
 | `heartbeat timeout` while driving | The network is slow. Raise `FAILSAFE_TIMEOUT_MS` to 800–1000. |
 | `Ignored: safety lockout` | Normal after a safety stop. Release the button and press it again. |
-| `[SONAR] No echo from HC-SR04` | The sensor isn't answering. Check VCC is 5 V, GND is shared, Trig is on D0, and Echo reaches D7 through the divider. Driving isn't blocked meanwhile. |
+| `[SONAR] No echo from HC-SR04` | The sensor isn't answering. Check VCC is 5 V, GND is shared, Trig is on D8, and Echo reaches D7 through the divider. Driving isn't blocked meanwhile. |
 | `Ignored: obstacle ahead` | Something is closer than 25 cm. Reverse or turn away. If nothing is there, check that the chassis isn't in the sensor's view. |
+| `[TEMP] No reading from the DHT sensor` | Check VCC is 3V3, GND, DATA on D0, the 10 kΩ pull-up (bare 4-pin sensors), and `DHT_MODEL`. Speed isn't limited meanwhile. |
+| `[TEMP] Motor HOT ... speed limited` | Normal protection. Let the car rest until the temperature drops 3 °C below `TEMP_LIMIT_C`. |
+| Temperature stuck around 0–1 °C | `DHT_MODEL` is `11` but the sensor is a white DHT22. Set it to `22`. (The opposite mistake shows up as "No reading".) |
 | Distance stuck or jumping | Soft surfaces (fabric, foam) and steep angles reflect badly. Point the sensor straight ahead and test against a wall. |
