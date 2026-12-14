@@ -35,6 +35,22 @@ Phone app / Web dashboard
 | `serialCommandTask()` | Reads Serial Monitor commands (`resetwifi`, `sonar`, `temp`). |
 | WiFiManager portal | Non-blocking captive portal (`RobotCar-Setup`), so Wi-Fi credentials are never in the code. |
 
+## Dashboards
+
+Both dashboards use the same datastreams, so the car can't tell whether a command came from the web or the phone. V0–V5 go from the dashboard to the car. V6–V9 go the other way: the car writes them and the dashboards only display them.
+
+| Datastream | Web widget | Phone widget | What you see |
+|---|---|---|---|
+| V0–V3 | Buttons FORWARD, BACKWARD, LEFT, RIGHT | D-pad of ▲ ▼ ◀ ▶ | Hold to drive |
+| V5 | Red EMERGENCY STOP button | Red STOP in the middle of the D-pad | Hold to stop and block driving |
+| V4 | SPEED slider | Slider above the D-pad | Sent on release only |
+| V6 | DISTANCE gauge, 0–400 cm | DISTANCE gauge | Updated at most once per second |
+| V7 | OBSTACLE LED | OBSTACLE LED | Red while forward is blocked |
+| V8 | MOTOR TEMP gauge, 0–80 °C, orange | MOTOR TEMP gauge | Updated when it changes by 0.5 °C |
+| V9 | MOTOR STATUS label, coloured by value | STATUS labeled value | **OK**, **Warm** or **Hot** |
+
+The firmware sends V9 as a plain number: `0`, `1` or `2`. V9 is an **Enum** datastream in Blynk, so the dashboards show the words OK, Warm and Hot instead. On the web the MOTOR STATUS box also turns green, orange or red. Keeping the words and colours in Blynk means they can be changed without reflashing the car.
+
 ## Failsafe layers
 
 1. **Link loss.** If Wi-Fi or Blynk drops, the motors stop.
@@ -63,11 +79,11 @@ Phone app / Web dashboard
 
 **What it does with the temperature.**
 
-| State (V9) | When | Effect |
-|---|---|---|
-| `0` OK | Below 40 °C | None |
-| `1` Warm | From 40 °C (`TEMP_WARN_C`) | Warning on the dashboard and Serial Monitor |
-| `2` Hot | From 45 °C (`TEMP_LIMIT_C`) | Speed capped at slider value 128 (about half), applied immediately, even mid-drive |
+| State (V9) | When | Dashboard | Effect |
+|---|---|---|---|
+| `0` OK | Below 40 °C | **OK**, green | None |
+| `1` Warm | From 40 °C (`TEMP_WARN_C`) | **Warm**, orange | Warning on the dashboard and Serial Monitor |
+| `2` Hot | From 45 °C (`TEMP_LIMIT_C`) | **Hot**, red | Speed capped at slider value 128 (about half), applied immediately, even mid-drive |
 
 Each state only steps back down once the temperature is 3 °C below its threshold, so the speed doesn't flicker at the limit. The car is never stopped for heat; you can always drive it home slowly.
 
