@@ -15,6 +15,12 @@
  *    V3  Right (spin)    Integer 0-1   (Push button)
  *    V4  Speed           Integer 0-255 (Slider, default 200)
  *    V5  Emergency Stop  Integer 0-1   (Push button)
+ *    V6  Distance (cm)   Integer 0-400 (Gauge / Value display)  car -> app
+ *    V7  Obstacle        Integer 0-1   (LED)                    car -> app
+ *
+ *  Sensor : HC-SR04 ultrasonic on the front. The car refuses to drive
+ *           FORWARD while something is closer than OBSTACLE_STOP_CM;
+ *           backward and turning still work so you can steer away. See part 6.
  *
  *  Safety layers (all non-blocking, checked every 50 ms by a BlynkTimer)
  *    1. BLYNK_DISCONNECTED() and Wi-Fi/Blynk polling stop the motors at once.
@@ -31,6 +37,7 @@
  *  network name and password never have to be edited in the code. See part 2.
  *
  *  Libraries: "Blynk" by Volodymyr Shymanskyy, "WiFiManager" by tzapu.
+ *  Serial Monitor commands (115200 baud): resetwifi, sonar
  *
  *  loop() contains only the setup-page handler, Blynk.run() and timer.run();
  *  no delay() anywhere.
@@ -76,6 +83,10 @@ const uint8_t PIN_IN3 = D3;  // GPIO0   Right direction A  (boot pin: driven LOW
 const uint8_t PIN_IN4 = D4;  // GPIO2   Right direction B  (boot pin + onboard LED)
 const uint8_t PIN_ENB = D6;  // GPIO12  Right speed (PWM)
 
+// HC-SR04 ultrasonic sensor. ECHO is a 5 V signal: read part 6 before wiring.
+const uint8_t PIN_SONAR_TRIG = D0;  // GPIO16  Trigger pulse out
+const uint8_t PIN_SONAR_ECHO = D7;  // GPIO13  Echo in (interrupt-timed)
+
 // =============================================================================
 //  4. MOTOR TUNING
 // =============================================================================
@@ -106,6 +117,33 @@ const unsigned long STATUS_LOG_INTERVAL_MS   = 5000;  // "Still connecting..." l
 const bool          LOG_HEARTBEAT_REPLIES    = false; // true = print every heartbeat reply
 
 // =============================================================================
+//  6. ULTRASONIC OBSTACLE SENSOR  (HC-SR04, facing forward)
+//     Wiring:  VCC -> 5 V (L298N 5V or NodeMCU VIN)    GND  -> GND
+//              TRIG -> D0                               ECHO -> D7 via a divider:
+//                  ECHO --[1 kΩ]--+-- D7
+//                                 +--[2 kΩ]-- GND
+//     ECHO outputs 5 V and ESP8266 pins take 3.3 V max, so do not skip the
+//     divider. (A 3.3 V "HC-SR04P" / RCWL-1601 can go straight to D7 and VCC 3V3.)
+//
+//     Behaviour: forward is blocked while an obstacle is closer than
+//     OBSTACLE_STOP_CM, and released once it is farther than OBSTACLE_CLEAR_CM.
+//     If the sensor is unplugged or not answering, the car drives normally and
+//     the Serial Monitor says so, so the car stays usable while you wire it.
+//     Type "sonar" in the Serial Monitor to print live distances.
+// =============================================================================
+const bool          SONAR_ENABLED            = true;  // false = ignore the sensor entirely
+const bool          OBSTACLE_STOP_ENABLED    = true;  // false = only measure and report
+const uint16_t      OBSTACLE_STOP_CM         = 25;    // Block forward closer than this
+const uint16_t      OBSTACLE_CLEAR_CM        = 35;    // ...until it is farther than this
+const uint8_t       OBSTACLE_CONFIRM_READS   = 2;     // Readings in a row needed to change state
+const uint16_t      SONAR_MAX_CM             = 400;   // HC-SR04 range; "nothing seen" reports this
+const unsigned long SONAR_PING_INTERVAL_MS   = 60;    // Datasheet: at least 60 ms between pings
+const uint8_t       SONAR_FAIL_READS         = 10;    // Pings with no echo -> "not responding"
+const bool          SEND_DISTANCE_TO_BLYNK   = true;  // V6 / V7 telemetry
+const unsigned long DISTANCE_SEND_INTERVAL_MS = 1000; // Max one V6 update per second
+const uint16_t      DISTANCE_SEND_MIN_CHANGE_CM = 3;  // Skip V6 updates smaller than this
+
+// =============================================================================
 //  INTERNAL STATE  (no need to edit below this line)
 // =============================================================================
 enum Motion : uint8_t { MOTION_STOP, MOTION_FORWARD, MOTION_BACKWARD, MOTION_LEFT, MOTION_RIGHT };
@@ -131,6 +169,24 @@ unsigned long lastHeartbeatSentMs = 0;
 unsigned long lockoutStartMs      = 0;
 bool          lockoutActive       = false;
 bool          lastWifiUp          = false;
+
+// Ultrasonic sensor: written by the echo interrupt
+volatile uint32_t sonarRiseUs   = 0;      // micros() at the echo's rising edge
+volatile uint32_t sonarPulseUs  = 0;      // Width of the last complete echo pulse
+volatile bool     sonarInPulse  = false;  // Echo is HIGH right now
+volatile bool     sonarEchoDone = false;  // A new complete pulse is waiting
+
+// Ultrasonic sensor: main-code state
+bool          sonarOk          = false;   // Valid echoes are arriving
+int16_t       distanceCm       = -1;      // Last valid distance (-1 = none yet)
+bool          obstacleAhead    = false;   // Confirmed obstacle within OBSTACLE_STOP_CM
+uint8_t       nearCount        = 0;       // Consecutive readings < OBSTACLE_STOP_CM
+uint8_t       farCount         = 0;       // Consecutive readings > OBSTACLE_CLEAR_CM
+uint8_t       missCount        = 0;       // Consecutive pings with no echo
+unsigned long obstacleStopMs   = 0;       // When the sensor last stopped the car
+bool          obstacleStopped  = false;
+bool          logSonar         = false;   // "sonar" serial command toggles this
+int16_t       lastSentDistance = -1000;   // Last V6 value sent to Blynk
 
 // =============================================================================
 //  MOTOR LAYER
@@ -189,6 +245,162 @@ void moveForward()  { drive(MOTION_FORWARD,  +1, +1); }
 void moveBackward() { drive(MOTION_BACKWARD, -1, -1); }
 void turnLeft()     { drive(MOTION_LEFT,     -1, +1); }  // Spin in place (skid steer)
 void turnRight()    { drive(MOTION_RIGHT,    +1, -1); }
+
+// =============================================================================
+//  ULTRASONIC SENSOR LAYER  (HC-SR04)
+//  Each ping: a 10 µs TRIG pulse, then the sensor holds ECHO HIGH for as long
+//  as the sound took to return. An interrupt times that pulse, so nothing
+//  waits for the echo (pulseIn() would block for up to ~25 ms per ping).
+// =============================================================================
+
+void IRAM_ATTR sonarEchoIsr() {
+  uint32_t now = micros();
+  if (digitalRead(PIN_SONAR_ECHO)) {          // Rising edge: sound sent
+    sonarRiseUs  = now;
+    sonarInPulse = true;
+  } else if (sonarInPulse) {                  // Falling edge: echo received
+    sonarPulseUs  = now - sonarRiseUs;
+    sonarInPulse  = false;
+    sonarEchoDone = true;
+  }
+}
+
+void initSonar() {
+  if (!SONAR_ENABLED) return;
+  digitalWrite(PIN_SONAR_TRIG, LOW);
+  pinMode(PIN_SONAR_TRIG, OUTPUT);
+  // Pull-up: an unplugged ECHO wire reads a steady HIGH, which gives no
+  // edges, so it shows up as "not responding" and never as a fake obstacle.
+  pinMode(PIN_SONAR_ECHO, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PIN_SONAR_ECHO), sonarEchoIsr, CHANGE);
+}
+
+bool forwardBlocked() {
+  if (!SONAR_ENABLED || !OBSTACLE_STOP_ENABLED) return false;
+  if (obstacleAhead) return true;
+  // Same idea as the re-arm lockout: a heartbeat reply already on its way
+  // must not restart the car right after an obstacle stop.
+  if (obstacleStopped && millis() - obstacleStopMs < REARM_LOCKOUT_MS) return true;
+  obstacleStopped = false;
+  return false;
+}
+
+void sendObstacleState() {
+  if (SEND_DISTANCE_TO_BLYNK && Blynk.connected()) Blynk.virtualWrite(V7, obstacleAhead ? 1 : 0);
+}
+
+// Defined in COMMAND LOGIC below
+int8_t firstHeldDir();
+void applyActiveDirection();
+
+// Forward was held (or running) when an obstacle appeared: drop it.
+void stopForwardForObstacle() {
+  if (!dirHeld[0] && currentMotion != MOTION_FORWARD) return;
+  dirHeld[0] = false;
+  if (activeDir == 0) activeDir = firstHeldDir();  // Keep another held button, if any
+  applyActiveDirection();
+  obstacleStopped = true;
+  obstacleStopMs  = millis();
+  Serial.printf("[SAFETY] Forward stopped: obstacle at %d cm\n", distanceCm);
+  if (Blynk.connected()) Blynk.virtualWrite(V0, 0);
+}
+
+void setObstacle(bool ahead) {
+  obstacleAhead = ahead;
+  nearCount = farCount = 0;
+  if (ahead) {
+    Serial.printf("[SONAR] Obstacle at %d cm%s\n", distanceCm,
+                  OBSTACLE_STOP_ENABLED ? ": forward blocked" : "");
+    if (OBSTACLE_STOP_ENABLED) stopForwardForObstacle();
+  } else {
+    Serial.printf("[SONAR] Path clear (%d cm)%s\n", distanceCm,
+                  OBSTACLE_STOP_ENABLED ? ": forward allowed" : "");
+  }
+  sendObstacleState();
+}
+
+void handleSonarReading(uint16_t cm) {
+  if (!sonarOk) {
+    sonarOk = true;
+    Serial.println(F("[SONAR] HC-SR04 responding"));
+  }
+  distanceCm = cm;
+
+  if (cm < OBSTACLE_STOP_CM) {
+    farCount = 0;
+    if (nearCount < 255) nearCount++;
+  } else if (cm > OBSTACLE_CLEAR_CM) {
+    nearCount = 0;
+    if (farCount < 255) farCount++;
+  } else {
+    nearCount = farCount = 0;   // In the hysteresis band: keep the current state
+  }
+
+  if (!obstacleAhead && nearCount >= OBSTACLE_CONFIRM_READS) setObstacle(true);
+  else if (obstacleAhead && farCount >= OBSTACLE_CONFIRM_READS) setObstacle(false);
+}
+
+void handleSonarMissing() {
+  if (missCount < 255) missCount++;
+  if (missCount != SONAR_FAIL_READS) return;   // Report once per outage
+
+  Serial.println(F("[SONAR] No echo from HC-SR04. Check: VCC 5 V, GND, TRIG -> D0, "
+                   "ECHO -> divider -> D7. Driving is NOT blocked meanwhile."));
+  sonarOk    = false;
+  distanceCm = -1;
+  if (obstacleAhead) {
+    obstacleAhead = false;      // Unknown is treated as clear, so the car stays drivable
+    sendObstacleState();
+  }
+  nearCount = farCount = 0;
+}
+
+// Runs every SONAR_PING_INTERVAL_MS: read the last ping's result, fire the next.
+void sonarTask() {
+  noInterrupts();
+  bool     done    = sonarEchoDone;
+  uint32_t pulseUs = sonarPulseUs;
+  bool     inPulse = sonarInPulse;
+  uint32_t riseUs  = sonarRiseUs;
+  sonarEchoDone = false;
+  interrupts();
+
+  if (inPulse) {
+    // Some HC-SR04 clones hold ECHO HIGH for ~200 ms when nothing echoes back.
+    // Wait for it, but give up if it is stuck.
+    if (micros() - riseUs < 250000UL) return;
+    noInterrupts();
+    sonarInPulse = false;
+    interrupts();
+    missCount = 0;
+    handleSonarReading(SONAR_MAX_CM);
+  } else if (done) {
+    missCount = 0;
+    uint32_t cm = pulseUs / 58;                   // µs round trip -> cm (343 m/s)
+    if (cm >= 2) handleSonarReading(cm > SONAR_MAX_CM ? SONAR_MAX_CM : (uint16_t)cm);
+    // cm < 2 is below the sensor's range: treated as noise and ignored
+  } else {
+    handleSonarMissing();
+  }
+
+  digitalWrite(PIN_SONAR_TRIG, HIGH);             // Next ping: 10 µs trigger pulse
+  delayMicroseconds(10);
+  digitalWrite(PIN_SONAR_TRIG, LOW);
+}
+
+// Runs every DISTANCE_SEND_INTERVAL_MS: live log + V6 telemetry
+void distanceReportTask() {
+  if (logSonar) {
+    if (sonarOk) Serial.printf("[SONAR] %d cm%s\n", distanceCm, obstacleAhead ? "  (obstacle)" : "");
+    else         Serial.println(F("[SONAR] no reading"));
+  }
+  if (!SEND_DISTANCE_TO_BLYNK || !sonarOk || !Blynk.connected()) return;
+  // Only send real changes: the Blynk Free plan counts every message.
+  if (abs(distanceCm - lastSentDistance) >= DISTANCE_SEND_MIN_CHANGE_CM) {
+    Blynk.virtualWrite(V6, distanceCm);
+    lastSentDistance = distanceCm;
+  }
+}
 
 // =============================================================================
 //  COMMAND LOGIC
@@ -280,6 +492,10 @@ void handleDirection(uint8_t idx, int value) {
       Serial.println(F("[CMD] Ignored: safety lockout (release and press again)"));
       return;
     }
+    if (idx == 0 && forwardBlocked()) {
+      Serial.printf("[CMD] Ignored: obstacle ahead (%d cm). Reverse or turn.\n", distanceCm);
+      return;
+    }
     dirHeld[idx] = true;
     activeDir = idx;                       // Most recent press wins
   } else {
@@ -331,6 +547,10 @@ BLYNK_CONNECTED() {
   eStopHeld = false;
   for (uint8_t i = 0; i < DIR_COUNT; i++) Blynk.virtualWrite(V0 + i, 0);
   Blynk.virtualWrite(V5, 0);
+
+  // Re-send the sensor state so the dashboard is current after a reconnect
+  lastSentDistance = -1000;
+  sendObstacleState();
 
   // Restore the speed slider (direction buttons are deliberately NOT synced,
   // so a stale value can never start the car on reconnect).
@@ -433,8 +653,11 @@ void serialCommandTask() {
       Serial.println(F("[SETUP] Forgetting saved Wi-Fi and restarting ..."));
       wifiManager.resetSettings();
       ESP.restart();
+    } else if (line.equalsIgnoreCase("sonar")) {
+      logSonar = !logSonar;
+      Serial.printf("[SONAR] Live distance log %s\n", logSonar ? "ON (type sonar again to stop)" : "OFF");
     } else if (line.length() > 0) {
-      Serial.println(F("[SETUP] Unknown command. Available: resetwifi"));
+      Serial.println(F("[SETUP] Unknown command. Available: resetwifi, sonar"));
     }
     line = "";
   }
@@ -445,6 +668,7 @@ void serialCommandTask() {
 // =============================================================================
 void setup() {
   initMotorPins();                 // FIRST: motors off before anything else runs
+  initSonar();
 
   analogWriteRange(255);           // PWM range 0..255
   analogWriteFreq(PWM_FREQ_HZ);    // 1 kHz PWM for smooth DC motor torque
@@ -485,6 +709,10 @@ void setup() {
   timer.setInterval(SAFETY_CHECK_INTERVAL_MS, safetyTask);
   timer.setInterval(STATUS_LOG_INTERVAL_MS, statusTask);
   timer.setInterval(100, serialCommandTask);
+  if (SONAR_ENABLED) {
+    timer.setInterval(SONAR_PING_INTERVAL_MS, sonarTask);
+    timer.setInterval(DISTANCE_SEND_INTERVAL_MS, distanceReportTask);
+  }
 }
 
 void loop() {
