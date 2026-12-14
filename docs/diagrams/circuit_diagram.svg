@@ -3,7 +3,7 @@
 
   <!-- ============================ TITLE ============================ -->
   <text x="750" y="48" text-anchor="middle" font-size="26" font-weight="bold" fill="#212121">ESP8266 Wi-Fi 4WD Robot Car: Wiring Diagram</text>
-  <text x="750" y="76" text-anchor="middle" font-size="15" fill="#546e7a">NodeMCU V3 (ESP-12E) + L298N motor driver + 4 DC gear motors + HC-SR04 sensor + 2S 18650 battery, controlled through Blynk IoT</text>
+  <text x="750" y="76" text-anchor="middle" font-size="15" fill="#546e7a">NodeMCU V3 (ESP-12E) + L298N motor driver + 4 DC gear motors + HC-SR04 + DHT11 sensors + 2S 18650 battery, controlled through Blynk IoT</text>
 
   <!-- ============================ WIRES (drawn first, under parts) ============================ -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -168,21 +168,43 @@
   <rect x="1062" y="756" width="34" height="48" rx="4" fill="#b0bec5" stroke="#607d8b" stroke-width="1.5"/>
   <text x="1079" y="784" text-anchor="middle" font-size="10" font-weight="bold" fill="#263238">USB</text>
 
-  <!-- Sensor pins on the NodeMCU bottom edge (net labels to the HC-SR04) -->
+  <!-- Sensor pins on the NodeMCU bottom edge (net labels to the sensors) -->
   <g fill="#ffc107">
-    <rect x="800" y="848" width="12" height="12"/><rect x="860" y="848" width="12" height="12"/>
+    <rect x="770" y="848" width="12" height="12"/><rect x="820" y="848" width="12" height="12"/>
+    <rect x="870" y="848" width="12" height="12"/>
   </g>
   <g text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="12">
-    <text x="806" y="840">D0</text><text x="866" y="840">D7</text>
+    <text x="776" y="840">D0</text><text x="826" y="840">D8</text><text x="876" y="840">D7</text>
   </g>
   <g fill="none" stroke-width="3.5" stroke-linecap="round">
-    <path d="M806 860 V880" stroke="#00897b"/>
-    <path d="M866 860 V880" stroke="#26a69a" stroke-dasharray="5 3"/>
+    <path d="M776 860 V874" stroke="#f9a825"/>
+    <path d="M826 860 V874" stroke="#00897b"/>
+    <path d="M876 860 V874" stroke="#26a69a" stroke-dasharray="5 3"/>
   </g>
-  <g font-size="11" font-weight="bold">
-    <text x="800" y="878" text-anchor="end" fill="#00897b">TRIG</text>
-    <text x="874" y="878" fill="#26a69a">ECHO (via divider)</text>
+  <g font-size="11" font-weight="bold" text-anchor="middle">
+    <text x="776" y="888" fill="#c17900">DHT</text>
+    <text x="826" y="888" fill="#00897b">TRIG</text>
+    <text x="876" y="888" fill="#26a69a">ECHO*</text>
   </g>
+
+  <!-- ============================ DHT ============================ -->
+  <rect x="30" y="612" width="160" height="252" rx="8" fill="#fffde7" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="110" y="634" text-anchor="middle" font-size="13" font-weight="bold" fill="#5d4037">DHT11 / DHT22</text>
+  <text x="110" y="650" text-anchor="middle" font-size="11" fill="#6d4c41">taped to a motor</text>
+  <rect x="78" y="662" width="64" height="76" rx="5" fill="#1e88e5" stroke="#0d47a1" stroke-width="1.5"/>
+  <g stroke="#bbdefb" stroke-width="1.5">
+    <line x1="86" y1="672" x2="134" y2="672"/><line x1="86" y1="684" x2="134" y2="684"/>
+    <line x1="86" y1="696" x2="134" y2="696"/><line x1="86" y1="708" x2="134" y2="708"/>
+    <line x1="86" y1="720" x2="134" y2="720"/>
+  </g>
+  <g fill="#9e9e9e"><rect x="90" y="738" width="4" height="12"/><rect x="108" y="738" width="4" height="12"/><rect x="126" y="738" width="4" height="12"/></g>
+  <g font-size="11.5" fill="#263238">
+    <text x="42" y="772"><tspan font-weight="bold">VCC</tspan> → 3V3</text>
+    <text x="42" y="790"><tspan font-weight="bold" fill="#c17900">DATA</tspan> → D0 (GPIO16)</text>
+    <text x="42" y="808"><tspan font-weight="bold">GND</tspan> → GND</text>
+  </g>
+  <text x="42" y="832" font-size="10.5" fill="#546e7a">+ 10 kΩ from DATA to 3V3</text>
+  <text x="42" y="848" font-size="10.5" fill="#546e7a">(built into 3-pin modules)</text>
 
   <!-- ============================ HC-SR04 ============================ -->
   <g transform="translate(0,-12)">
@@ -200,7 +222,7 @@
   </g>
   <g font-size="12" fill="#263238">
     <text x="1330" y="469"><tspan font-weight="bold">VCC</tspan>  → 5 V (L298N 5V)</text>
-    <text x="1330" y="489"><tspan font-weight="bold" fill="#00897b">TRIG</tspan> → D0 (GPIO16)</text>
+    <text x="1330" y="489"><tspan font-weight="bold" fill="#00897b">TRIG</tspan> → D8 (GPIO15)</text>
     <text x="1330" y="509"><tspan font-weight="bold" fill="#26a69a">ECHO</tspan> → D7 (GPIO13) *</text>
     <text x="1330" y="529"><tspan font-weight="bold">GND</tspan>  → common GND</text>
   </g>

@@ -10,7 +10,7 @@
   <rect width="1500" height="750" fill="#ffffff"/>
 
   <text x="750" y="44" text-anchor="middle" font-size="26" font-weight="bold" fill="#212121">ESP8266 Wi-Fi 4WD Robot Car: System Block Diagram</text>
-  <text x="750" y="72" text-anchor="middle" font-size="15" fill="#546e7a">From a button press on the dashboard to the wheels turning, plus the safety heartbeat and the obstacle sensor</text>
+  <text x="750" y="72" text-anchor="middle" font-size="15" fill="#546e7a">From a button press on the dashboard to the wheels turning, plus the safety heartbeat and the sensors</text>
 
   <!-- ===================== ARROWS ===================== -->
   <g fill="none" stroke-width="3">
@@ -42,13 +42,13 @@
     <text x="300" y="335">release = 0</text>
     <text x="658" y="242" text-anchor="middle" fill="#1e88e5" font-weight="bold">commands</text>
     <text x="658" y="312" text-anchor="middle" fill="#8e24aa">heartbeat</text>
-    <text x="658" y="328" text-anchor="middle" fill="#8e24aa">V6/V7 data</text>
+    <text x="658" y="328" text-anchor="middle" fill="#8e24aa">V6–V9 data</text>
     <text x="943" y="242" text-anchor="middle" fill="#1e88e5" font-weight="bold">Wi-Fi</text>
     <text x="943" y="312" text-anchor="middle" fill="#8e24aa">sync 200 ms</text>
     <text x="1262" y="455" fill="#1e88e5" font-weight="bold">D1–D4: direction</text>
     <text x="1262" y="471" fill="#1e88e5" font-weight="bold">D5/D6: speed (PWM)</text>
     <text x="1100" y="455" text-anchor="end" fill="#ef6c00" font-weight="bold">5 V → VIN</text>
-    <text x="963" y="396" text-anchor="middle" fill="#00897b" font-weight="bold">D0/D7</text>
+    <text x="963" y="396" text-anchor="middle" fill="#00897b" font-weight="bold">data</text>
     <text x="1000" y="530" text-anchor="middle" fill="#d32f2f" font-weight="bold">7.4–8.4 V</text>
   </g>
 
@@ -59,19 +59,19 @@
   <text x="160" y="180" text-anchor="middle" font-size="16" font-weight="bold" fill="#0d47a1">Blynk Mobile App</text>
   <text x="160" y="202" text-anchor="middle" font-size="12" fill="#37474f">Push buttons V0–V3, E-stop V5</text>
   <text x="160" y="220" text-anchor="middle" font-size="12" fill="#37474f">Speed slider V4</text>
-  <text x="160" y="238" text-anchor="middle" font-size="12" fill="#37474f">Distance V6, obstacle LED V7</text>
+  <text x="160" y="238" text-anchor="middle" font-size="12" fill="#37474f">Distance, obstacle, motor temp V6–V9</text>
 
   <rect x="40" y="290" width="240" height="100" rx="12" fill="#e3f2fd" stroke="#1e88e5" stroke-width="2"/>
   <text x="160" y="320" text-anchor="middle" font-size="16" font-weight="bold" fill="#0d47a1">Blynk Web Dashboard</text>
   <text x="160" y="342" text-anchor="middle" font-size="12" fill="#37474f">Push buttons V0–V3, E-stop V5</text>
   <text x="160" y="360" text-anchor="middle" font-size="12" fill="#37474f">Speed slider V4</text>
-  <text x="160" y="378" text-anchor="middle" font-size="12" fill="#37474f">Distance V6, obstacle LED V7</text>
+  <text x="160" y="378" text-anchor="middle" font-size="12" fill="#37474f">Distance, obstacle, motor temp V6–V9</text>
 
   <!-- Cloud -->
   <rect x="380" y="200" width="240" height="140" rx="16" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/>
   <text x="500" y="234" text-anchor="middle" font-size="17" font-weight="bold" fill="#311b92">Blynk IoT Cloud</text>
   <text x="500" y="256" text-anchor="middle" font-size="13" fill="#4527a0">blynk.cloud</text>
-  <text x="500" y="284" text-anchor="middle" font-size="12" fill="#37474f">Stores datastreams V0–V7</text>
+  <text x="500" y="284" text-anchor="middle" font-size="12" fill="#37474f">Stores datastreams V0–V9</text>
   <text x="500" y="302" text-anchor="middle" font-size="12" fill="#37474f">Forwards events to the car</text>
   <text x="500" y="320" text-anchor="middle" font-size="12" fill="#37474f">in real time</text>
 
@@ -87,7 +87,7 @@
 
   <rect x="1010" y="144" width="430" height="46" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.5"/>
   <text x="1025" y="164" font-size="13.5" font-weight="bold" fill="#263238">1. Wi-Fi + Blynk client</text>
-  <text x="1025" y="182" font-size="12" fill="#455a64">Blynk.run() receives BLYNK_WRITE(V0–V5), sends V6/V7</text>
+  <text x="1025" y="182" font-size="12" fill="#455a64">Blynk.run() receives BLYNK_WRITE(V0–V5), sends V6–V9</text>
 
   <rect x="1010" y="198" width="430" height="46" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.5"/>
   <text x="1025" y="218" font-size="13.5" font-weight="bold" fill="#263238">2. Command logic</text>
@@ -98,18 +98,21 @@
   <text x="1025" y="290" font-size="12" fill="#455a64">Link check · 500 ms heartbeat timeout · 15 s limit · 1 s lockout</text>
 
   <rect x="1010" y="306" width="430" height="46" rx="8" fill="#e0f2f1" stroke="#00897b" stroke-width="1.5"/>
-  <text x="1025" y="326" font-size="13.5" font-weight="bold" fill="#00695c">4. Obstacle sensor (every 60 ms)</text>
-  <text x="1025" y="344" font-size="12" fill="#455a64">Ping → distance · forward blocked under 25 cm · V6/V7 telemetry</text>
+  <text x="1025" y="326" font-size="13.5" font-weight="bold" fill="#00695c">4. Sensors (sonar 60 ms, temperature 2.5 s)</text>
+  <text x="1025" y="344" font-size="12" fill="#455a64">Forward blocked under 25 cm · hot motor → half speed · V6–V9</text>
 
   <rect x="1010" y="360" width="430" height="46" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.5"/>
   <text x="1025" y="380" font-size="13.5" font-weight="bold" fill="#263238">5. Motor control</text>
   <text x="1025" y="398" font-size="12" fill="#455a64">moveForward/Backward · turnLeft/Right · stopMotors · applySpeed</text>
 
-  <!-- HC-SR04 -->
-  <rect x="680" y="360" width="260" height="90" rx="12" fill="#e0f2f1" stroke="#00897b" stroke-width="2"/>
-  <text x="810" y="388" text-anchor="middle" font-size="15" font-weight="bold" fill="#004d40">HC-SR04 Ultrasonic Sensor</text>
-  <text x="810" y="408" text-anchor="middle" font-size="12" fill="#37474f">Front-facing, 2–400 cm</text>
-  <text x="810" y="426" text-anchor="middle" font-size="12" fill="#37474f">TRIG → D0 · ECHO → divider → D7</text>
+  <!-- Sensors -->
+  <rect x="680" y="340" width="260" height="140" rx="12" fill="#e0f2f1" stroke="#00897b" stroke-width="2"/>
+  <text x="810" y="364" text-anchor="middle" font-size="15" font-weight="bold" fill="#004d40">Sensors</text>
+  <text x="696" y="388" font-size="12.5" font-weight="bold" fill="#263238">HC-SR04 ultrasonic (front)</text>
+  <text x="696" y="405" font-size="11.5" fill="#37474f">2–400 cm · TRIG D8 · ECHO → divider → D7</text>
+  <text x="696" y="432" font-size="12.5" font-weight="bold" fill="#263238">DHT11 / DHT22 (on a motor)</text>
+  <text x="696" y="449" font-size="11.5" fill="#37474f">Temperature + humidity · DATA D0</text>
+  <text x="696" y="466" font-size="11.5" fill="#37474f">(10 kΩ pull-up to 3V3)</text>
 
   <!-- L298N -->
   <rect x="1085" y="500" width="280" height="80" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="2"/>
@@ -131,7 +134,7 @@
   <text x="1350" y="684" text-anchor="middle" font-size="12" fill="#37474f">OUT3 / OUT4, in parallel</text>
 
   <!-- ===================== FLOW + LEGEND ===================== -->
-  <rect x="40" y="440" width="560" height="280" rx="10" fill="#fafafa" stroke="#cfd8dc" stroke-width="1.5"/>
+  <rect x="40" y="440" width="560" height="296" rx="10" fill="#fafafa" stroke="#cfd8dc" stroke-width="1.5"/>
   <text x="60" y="468" font-size="14" font-weight="bold" fill="#263238">How a command flows</text>
   <g font-size="12.5" fill="#37474f">
     <text x="60" y="494">1. Pressing a button sends 1 to blynk.cloud. Releasing it sends 0.</text>
@@ -140,23 +143,23 @@
     <text x="78" y="556">(IN1–IN4) and speed pins (ENA/ENB PWM).</text>
     <text x="60" y="578">4. While moving, the car checks the link every 200 ms. If no reply</text>
     <text x="78" y="596">arrives within 500 ms, or Wi-Fi/Blynk drops, the motors stop.</text>
-    <text x="60" y="618">5. The HC-SR04 is pinged every 60 ms. Under 25 cm, forward is</text>
-    <text x="78" y="636">blocked, and the distance is shown on the dashboard (V6).</text>
+    <text x="60" y="618">5. Under 25 cm (HC-SR04) forward is blocked. Above 45 °C (DHT)</text>
+    <text x="78" y="636">the speed is halved. Both readings go to the dashboard (V6–V9).</text>
   </g>
   <g stroke-width="3" fill="none">
-    <line x1="60" y1="664" x2="110" y2="664" stroke="#1e88e5" marker-end="url(#aBlue)"/>
-    <line x1="60" y1="686" x2="110" y2="686" stroke="#8e24aa" stroke-dasharray="8 5" marker-end="url(#aPurple)"/>
-    <line x1="60" y1="708" x2="110" y2="708" stroke="#455a64" marker-end="url(#aGrey)"/>
-    <line x1="320" y1="664" x2="370" y2="664" stroke="#d32f2f" stroke-width="4" marker-end="url(#aRed)"/>
-    <line x1="320" y1="686" x2="370" y2="686" stroke="#ef6c00" stroke-dasharray="8 5" marker-end="url(#aOrange)"/>
-    <line x1="320" y1="708" x2="370" y2="708" stroke="#00897b" marker-end="url(#aTeal)"/>
+    <line x1="60" y1="676" x2="110" y2="676" stroke="#1e88e5" marker-end="url(#aBlue)"/>
+    <line x1="60" y1="698" x2="110" y2="698" stroke="#8e24aa" stroke-dasharray="8 5" marker-end="url(#aPurple)"/>
+    <line x1="60" y1="720" x2="110" y2="720" stroke="#455a64" marker-end="url(#aGrey)"/>
+    <line x1="320" y1="676" x2="370" y2="676" stroke="#d32f2f" stroke-width="4" marker-end="url(#aRed)"/>
+    <line x1="320" y1="698" x2="370" y2="698" stroke="#ef6c00" stroke-dasharray="8 5" marker-end="url(#aOrange)"/>
+    <line x1="320" y1="720" x2="370" y2="720" stroke="#00897b" marker-end="url(#aTeal)"/>
   </g>
   <g font-size="12" fill="#37474f">
-    <text x="122" y="668">Control data / signals</text>
-    <text x="122" y="690">Heartbeat and sensor data</text>
-    <text x="122" y="712">Motor drive current</text>
-    <text x="382" y="668">Battery power</text>
-    <text x="382" y="690">5 V logic power</text>
-    <text x="382" y="712">Sensor echo</text>
+    <text x="122" y="680">Control data / signals</text>
+    <text x="122" y="702">Heartbeat and sensor data</text>
+    <text x="122" y="724">Motor drive current</text>
+    <text x="382" y="680">Battery power</text>
+    <text x="382" y="702">5 V logic power</text>
+    <text x="382" y="724">Sensor data</text>
   </g>
 </svg>
