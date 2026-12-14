@@ -17,10 +17,15 @@
  *    V5  Emergency Stop  Integer 0-1   (Push button)
  *    V6  Distance (cm)   Integer 0-400 (Gauge / Value display)  car -> app
  *    V7  Obstacle        Integer 0-1   (LED)                    car -> app
+ *    V8  Motor temp (°C) Double  0-80  (Gauge / Value display)  car -> app
+ *    V9  Temp status     Integer 0-2   (0 OK, 1 warm, 2 hot = speed limited)
  *
  *  Sensor : HC-SR04 ultrasonic on the front. The car refuses to drive
  *           FORWARD while something is closer than OBSTACLE_STOP_CM;
  *           backward and turning still work so you can steer away. See part 6.
+ *  Sensor : DHT11 / DHT22 taped to a motor. Above TEMP_WARN_C the dashboard
+ *           warns; above TEMP_LIMIT_C the speed is capped at about half
+ *           until the motor cools down. See part 7.
  *
  *  Safety layers (all non-blocking, checked every 50 ms by a BlynkTimer)
  *    1. BLYNK_DISCONNECTED() and Wi-Fi/Blynk polling stop the motors at once.
@@ -37,7 +42,7 @@
  *  network name and password never have to be edited in the code. See part 2.
  *
  *  Libraries: "Blynk" by Volodymyr Shymanskyy, "WiFiManager" by tzapu.
- *  Serial Monitor commands (115200 baud): resetwifi, sonar
+ *  Serial Monitor commands (115200 baud): resetwifi, sonar, temp
  *
  *  loop() contains only the setup-page handler, Blynk.run() and timer.run();
  *  no delay() anywhere.
@@ -84,8 +89,12 @@ const uint8_t PIN_IN4 = D4;  // GPIO2   Right direction B  (boot pin + onboard L
 const uint8_t PIN_ENB = D6;  // GPIO12  Right speed (PWM)
 
 // HC-SR04 ultrasonic sensor. ECHO is a 5 V signal: read part 6 before wiring.
-const uint8_t PIN_SONAR_TRIG = D0;  // GPIO16  Trigger pulse out
+const uint8_t PIN_SONAR_TRIG = D8;  // GPIO15  Trigger pulse out (boot pin: kept LOW
+                                    //         by the board's pull-down; never add a pull-up)
 const uint8_t PIN_SONAR_ECHO = D7;  // GPIO13  Echo in (interrupt-timed)
+
+// DHT11 / DHT22 temperature sensor on the motor (see part 7)
+const uint8_t PIN_DHT        = D0;  // GPIO16  Data (needs a 10 kΩ pull-up to 3V3)
 
 // =============================================================================
 //  4. MOTOR TUNING
@@ -119,7 +128,7 @@ const bool          LOG_HEARTBEAT_REPLIES    = false; // true = print every hear
 // =============================================================================
 //  6. ULTRASONIC OBSTACLE SENSOR  (HC-SR04, facing forward)
 //     Wiring:  VCC -> 5 V (L298N 5V or NodeMCU VIN)    GND  -> GND
-//              TRIG -> D0                               ECHO -> D7 via a divider:
+//              TRIG -> D8                               ECHO -> D7 via a divider:
 //                  ECHO --[1 kΩ]--+-- D7
 //                                 +--[2 kΩ]-- GND
 //     ECHO outputs 5 V and ESP8266 pins take 3.3 V max, so do not skip the
@@ -139,9 +148,34 @@ const uint8_t       OBSTACLE_CONFIRM_READS   = 2;     // Readings in a row neede
 const uint16_t      SONAR_MAX_CM             = 400;   // HC-SR04 range; "nothing seen" reports this
 const unsigned long SONAR_PING_INTERVAL_MS   = 60;    // Datasheet: at least 60 ms between pings
 const uint8_t       SONAR_FAIL_READS         = 10;    // Pings with no echo -> "not responding"
-const bool          SEND_DISTANCE_TO_BLYNK   = true;  // V6 / V7 telemetry
+const bool          SEND_SENSOR_DATA_TO_BLYNK = true; // V6-V9 telemetry
 const unsigned long DISTANCE_SEND_INTERVAL_MS = 1000; // Max one V6 update per second
 const uint16_t      DISTANCE_SEND_MIN_CHANGE_CM = 3;  // Skip V6 updates smaller than this
+
+// =============================================================================
+//  7. MOTOR TEMPERATURE SENSOR  (DHT11 or DHT22, taped against one motor)
+//     Wiring:  VCC -> 3V3     GND -> GND     DATA -> D0
+//              DATA also needs a 10 kΩ resistor to 3V3. 3-pin modules (sensor
+//              on a small board) already have it; a bare 4-pin sensor does not.
+//
+//     Behaviour: above TEMP_WARN_C the dashboard shows a warning (V9 = 1).
+//     Above TEMP_LIMIT_C the speed is capped at HOT_SPEED_LIMIT (about half,
+//     V9 = 2) until it cools by TEMP_HYSTERESIS_C. The car is never stopped
+//     for heat. If the sensor gives no reading, speed is not limited.
+//
+//     A DHT measures the AIR around it, so it reads lower and slower than the
+//     motor casing. A DHT11 also only measures up to 50 °C, which is why the
+//     default limits are low. Type "temp" in the Serial Monitor for a reading.
+// =============================================================================
+const bool          TEMP_SENSOR_ENABLED    = true;
+const uint8_t       DHT_MODEL              = 11;    // 11 = DHT11 (blue), 22 = DHT22 (white)
+const float         TEMP_WARN_C            = 40.0;  // Dashboard warning from here
+const float         TEMP_LIMIT_C           = 45.0;  // Speed capped from here (DHT11 max: 50)
+const float         TEMP_HYSTERESIS_C      = 3.0;   // Must cool this much to step back down
+const uint8_t       HOT_SPEED_LIMIT        = 128;   // Max slider value while hot (~half)
+const unsigned long DHT_READ_INTERVAL_MS   = 2500;  // DHT11 needs >= 1 s, DHT22 >= 2 s
+const uint8_t       DHT_FAIL_READS         = 3;     // Failed reads before "not responding"
+const float         TEMP_SEND_MIN_CHANGE_C = 0.5;   // Skip V8 updates smaller than this
 
 // =============================================================================
 //  INTERNAL STATE  (no need to edit below this line)
@@ -187,6 +221,17 @@ unsigned long obstacleStopMs   = 0;       // When the sensor last stopped the ca
 bool          obstacleStopped  = false;
 bool          logSonar         = false;   // "sonar" serial command toggles this
 int16_t       lastSentDistance = -1000;   // Last V6 value sent to Blynk
+bool          sonarDiscardNext = false;   // A DHT read paused interrupts: skip one ping
+
+// Temperature sensor state
+enum TempState : uint8_t { TEMP_OK, TEMP_WARM, TEMP_HOT };
+const char *const TEMP_STATE_NAMES[] = { "OK", "WARM", "HOT" };
+bool          tempOk          = false;    // Valid readings are arriving
+float         motorTempC      = 0;        // Last valid temperature
+float         humidityPct     = 0;        // Last valid humidity
+TempState     tempState       = TEMP_OK;
+uint8_t       tempFailCount   = 0;
+float         lastSentTemp    = -1000;    // Last V8 value sent to Blynk
 
 // =============================================================================
 //  MOTOR LAYER
@@ -211,8 +256,10 @@ void setSide(uint8_t inA, uint8_t inB, int8_t dir, bool invert) {
 
 // Slider value -> PWM duty actually sent to ENA/ENB
 uint8_t effectivePwm() {
-  if (speedSetting == 0) return 0;
-  return (uint8_t)map(speedSetting, 1, 255, MIN_DRIVE_PWM, 255);
+  uint8_t s = speedSetting;
+  if (tempState == TEMP_HOT && s > HOT_SPEED_LIMIT) s = HOT_SPEED_LIMIT;  // Hot motor: cap speed
+  if (s == 0) return 0;
+  return (uint8_t)map(s, 1, 255, MIN_DRIVE_PWM, 255);
 }
 
 // Push the current speed to ENA/ENB (0 when stopped)
@@ -286,7 +333,7 @@ bool forwardBlocked() {
 }
 
 void sendObstacleState() {
-  if (SEND_DISTANCE_TO_BLYNK && Blynk.connected()) Blynk.virtualWrite(V7, obstacleAhead ? 1 : 0);
+  if (SEND_SENSOR_DATA_TO_BLYNK && Blynk.connected()) Blynk.virtualWrite(V7, obstacleAhead ? 1 : 0);
 }
 
 // Defined in COMMAND LOGIC below
@@ -344,7 +391,7 @@ void handleSonarMissing() {
   if (missCount < 255) missCount++;
   if (missCount != SONAR_FAIL_READS) return;   // Report once per outage
 
-  Serial.println(F("[SONAR] No echo from HC-SR04. Check: VCC 5 V, GND, TRIG -> D0, "
+  Serial.println(F("[SONAR] No echo from HC-SR04. Check: VCC 5 V, GND, TRIG -> D8, "
                    "ECHO -> divider -> D7. Driving is NOT blocked meanwhile."));
   sonarOk    = false;
   distanceCm = -1;
@@ -374,6 +421,8 @@ void sonarTask() {
     interrupts();
     missCount = 0;
     handleSonarReading(SONAR_MAX_CM);
+  } else if (done && sonarDiscardNext) {
+    missCount = 0;                                // Timing may be off: skip this one
   } else if (done) {
     missCount = 0;
     uint32_t cm = pulseUs / 58;                   // µs round trip -> cm (343 m/s)
@@ -383,6 +432,7 @@ void sonarTask() {
     handleSonarMissing();
   }
 
+  sonarDiscardNext = false;
   digitalWrite(PIN_SONAR_TRIG, HIGH);             // Next ping: 10 µs trigger pulse
   delayMicroseconds(10);
   digitalWrite(PIN_SONAR_TRIG, LOW);
@@ -394,12 +444,141 @@ void distanceReportTask() {
     if (sonarOk) Serial.printf("[SONAR] %d cm%s\n", distanceCm, obstacleAhead ? "  (obstacle)" : "");
     else         Serial.println(F("[SONAR] no reading"));
   }
-  if (!SEND_DISTANCE_TO_BLYNK || !sonarOk || !Blynk.connected()) return;
+  if (!SEND_SENSOR_DATA_TO_BLYNK || !sonarOk || !Blynk.connected()) return;
   // Only send real changes: the Blynk Free plan counts every message.
   if (abs(distanceCm - lastSentDistance) >= DISTANCE_SEND_MIN_CHANGE_CM) {
     Blynk.virtualWrite(V6, distanceCm);
     lastSentDistance = distanceCm;
   }
+}
+
+// =============================================================================
+//  TEMPERATURE SENSOR LAYER  (DHT11 / DHT22 on D0)
+//  D0 is GPIO16, which has no internal pull-up, so the usual DHT libraries
+//  (they rely on INPUT_PULLUP) don't work on it. This small reader uses the
+//  external pull-up instead. The 20 ms start signal runs on a timer, so the
+//  only wait is the ~5 ms the sensor needs to send its 40 bits.
+// =============================================================================
+const uint32_t DHT_TIMEOUT = 0xFFFFFFFFUL;
+
+void initDht() {
+  if (TEMP_SENSOR_ENABLED) pinMode(PIN_DHT, INPUT);   // Idle: released, pull-up holds it HIGH
+}
+
+// How long (µs) the data line stays at `level`, or DHT_TIMEOUT
+uint32_t dhtLevelTime(int level, uint32_t maxUs) {
+  uint32_t start = micros();
+  while (digitalRead(PIN_DHT) == level) {
+    if (micros() - start > maxUs) return DHT_TIMEOUT;
+  }
+  return micros() - start;
+}
+
+void sendTempState() {
+  if (SEND_SENSOR_DATA_TO_BLYNK && Blynk.connected()) Blynk.virtualWrite(V9, (int)tempState);
+}
+
+void setTempState(TempState next) {
+  if (next == tempState) return;
+  TempState before = tempState;
+  tempState = next;
+  switch (next) {
+    case TEMP_HOT:
+      Serial.printf("[TEMP] Motor HOT (%.1f °C): speed limited to %u / 255\n", motorTempC, HOT_SPEED_LIMIT);
+      break;
+    case TEMP_WARM:
+      Serial.printf("[TEMP] Motor warm (%.1f °C)%s\n", motorTempC,
+                    before == TEMP_HOT ? ": speed limit lifted" : "");
+      break;
+    default:
+      Serial.printf("[TEMP] Motor temperature OK (%.1f °C)\n", motorTempC);
+      break;
+  }
+  if ((before == TEMP_HOT) != (next == TEMP_HOT)) applySpeed();  // Apply/lift the cap now
+  sendTempState();
+}
+
+void handleTemperature(float t, float h) {
+  tempFailCount = 0;
+  if (!tempOk) {
+    tempOk = true;
+    Serial.printf("[TEMP] DHT%u responding: %.1f °C, %.0f %% humidity\n", DHT_MODEL, t, h);
+  }
+  motorTempC  = t;
+  humidityPct = h;
+
+  TempState next;
+  if (t >= TEMP_LIMIT_C)                                                          next = TEMP_HOT;
+  else if (tempState == TEMP_HOT && t > TEMP_LIMIT_C - TEMP_HYSTERESIS_C)         next = TEMP_HOT;
+  else if (t >= TEMP_WARN_C)                                                      next = TEMP_WARM;
+  else if (tempState != TEMP_OK && t > TEMP_WARN_C - TEMP_HYSTERESIS_C)           next = TEMP_WARM;
+  else                                                                            next = TEMP_OK;
+  setTempState(next);
+
+  if (SEND_SENSOR_DATA_TO_BLYNK && Blynk.connected() && fabsf(t - lastSentTemp) >= TEMP_SEND_MIN_CHANGE_C) {
+    Blynk.virtualWrite(V8, t);
+    lastSentTemp = t;
+  }
+}
+
+void handleDhtFailure() {
+  if (tempFailCount < 255) tempFailCount++;
+  if (tempFailCount != DHT_FAIL_READS) return;   // Report once per outage
+  Serial.println(F("[TEMP] No reading from the DHT sensor. Check: VCC 3V3, GND, DATA -> D0 "
+                   "with a 10 kOhm pull-up to 3V3, and DHT_MODEL. Speed is NOT limited meanwhile."));
+  tempOk = false;
+  if (tempState != TEMP_OK) {          // Unknown temperature: drop the warning and the cap
+    bool wasHot = (tempState == TEMP_HOT);
+    tempState = TEMP_OK;
+    if (wasHot) applySpeed();
+    sendTempState();
+  }
+}
+
+// Step 2 (20 ms after step 1): release the line and read the sensor's answer
+void dhtFinishRead() {
+  uint8_t data[5] = { 0, 0, 0, 0, 0 };
+  bool ok = true;
+
+  noInterrupts();                      // ~5 ms: the bit timing is in microseconds
+  pinMode(PIN_DHT, INPUT);             // Release; the sensor answers after 20-40 µs
+  delayMicroseconds(55);               // ...so we are now inside its 80 µs LOW reply
+  if (dhtLevelTime(LOW, 100) == DHT_TIMEOUT || dhtLevelTime(HIGH, 100) == DHT_TIMEOUT) ok = false;
+  for (uint8_t i = 0; ok && i < 40; i++) {
+    uint32_t lowUs  = dhtLevelTime(LOW, 100);    // ~50 µs gap before every bit
+    uint32_t highUs = dhtLevelTime(HIGH, 100);   // ~27 µs = 0, ~70 µs = 1
+    if (lowUs == DHT_TIMEOUT || highUs == DHT_TIMEOUT) { ok = false; break; }
+    data[i / 8] <<= 1;
+    if (highUs > lowUs) data[i / 8] |= 1;
+  }
+  interrupts();
+  sonarDiscardNext = true;             // An echo edge may have been timed late meanwhile
+
+  bool allZero = !(data[0] | data[1] | data[2] | data[3] | data[4]);
+  if (!ok || allZero || (uint8_t)(data[0] + data[1] + data[2] + data[3]) != data[4]) {
+    handleDhtFailure();
+    return;
+  }
+
+  float t, h;
+  if (DHT_MODEL == 22) {
+    h = ((data[0] << 8) | data[1]) * 0.1f;
+    t = (((data[2] & 0x7F) << 8) | data[3]) * 0.1f;
+    if (data[2] & 0x80) t = -t;
+  } else {
+    h = data[0] + data[1] * 0.1f;
+    t = data[2] + (data[3] & 0x0F) * 0.1f;
+    if (data[3] & 0x80) t = -t;
+  }
+  if (t < -40 || t > 100 || h < 0 || h > 100) { handleDhtFailure(); return; }  // Garbage
+  handleTemperature(t, h);
+}
+
+// Step 1 (every DHT_READ_INTERVAL_MS): start signal, line LOW for 20 ms
+void dhtStartTask() {
+  digitalWrite(PIN_DHT, LOW);
+  pinMode(PIN_DHT, OUTPUT);
+  if (timer.setTimeout(20, dhtFinishRead) < 0) pinMode(PIN_DHT, INPUT);  // No free timer: abort
 }
 
 // =============================================================================
@@ -551,6 +730,8 @@ BLYNK_CONNECTED() {
   // Re-send the sensor state so the dashboard is current after a reconnect
   lastSentDistance = -1000;
   sendObstacleState();
+  lastSentTemp = -1000;               // Next reading re-sends V8
+  sendTempState();
 
   // Restore the speed slider (direction buttons are deliberately NOT synced,
   // so a stale value can never start the car on reconnect).
@@ -656,8 +837,12 @@ void serialCommandTask() {
     } else if (line.equalsIgnoreCase("sonar")) {
       logSonar = !logSonar;
       Serial.printf("[SONAR] Live distance log %s\n", logSonar ? "ON (type sonar again to stop)" : "OFF");
+    } else if (line.equalsIgnoreCase("temp")) {
+      if (tempOk) Serial.printf("[TEMP] %.1f °C, %.0f %% humidity, state %s\n",
+                                motorTempC, humidityPct, TEMP_STATE_NAMES[tempState]);
+      else        Serial.println(F("[TEMP] No reading yet"));
     } else if (line.length() > 0) {
-      Serial.println(F("[SETUP] Unknown command. Available: resetwifi, sonar"));
+      Serial.println(F("[SETUP] Unknown command. Available: resetwifi, sonar, temp"));
     }
     line = "";
   }
@@ -669,6 +854,7 @@ void serialCommandTask() {
 void setup() {
   initMotorPins();                 // FIRST: motors off before anything else runs
   initSonar();
+  initDht();
 
   analogWriteRange(255);           // PWM range 0..255
   analogWriteFreq(PWM_FREQ_HZ);    // 1 kHz PWM for smooth DC motor torque
@@ -712,6 +898,9 @@ void setup() {
   if (SONAR_ENABLED) {
     timer.setInterval(SONAR_PING_INTERVAL_MS, sonarTask);
     timer.setInterval(DISTANCE_SEND_INTERVAL_MS, distanceReportTask);
+  }
+  if (TEMP_SENSOR_ENABLED) {
+    timer.setInterval(DHT_READ_INTERVAL_MS, dhtStartTask);
   }
 }
 
