@@ -5,9 +5,17 @@
 ![Cloud](https://img.shields.io/badge/cloud-Blynk%20IoT-23C48E)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8266) talks to **Blynk IoT** and controls four DC motors through an **L298N** driver. The car has hold-to-move controls, PWM speed control, an emergency stop, four failsafe layers, an ultrasonic sensor that stops it before it drives into an obstacle, and a motor temperature sensor that halves the speed when a motor runs hot.
+A four-wheel-drive robot car that you drive over Wi-Fi from your phone or a web browser. It stops itself before it hits an obstacle, slows down if a motor gets too hot, and stops automatically if the connection drops.
 
-**In 30 seconds:** one Arduino sketch (`firmware/WiFi_Robot_Car/WiFi_Robot_Car.ino`, C++) plus docs and diagrams. There is no app code in this repo: the controls are Blynk dashboards you configure yourself in the Blynk cloud. The car is steered through the Blynk cloud, so it needs Wi-Fi with internet access (see [What it cannot do (yet)](#what-it-cannot-do-yet)).
+| | |
+|---|---|
+| **Controller** | NodeMCU V3 (ESP8266) running one Arduino sketch |
+| **Motors** | 4 DC gear motors through an L298N driver |
+| **Sensors** | HC-SR04 ultrasonic (front), DHT11/DHT22 temperature (on a motor) |
+| **Control** | [Blynk IoT](https://blynk.io) web dashboard and phone app |
+| **In this repo** | The firmware (`firmware/WiFi_Robot_Car/WiFi_Robot_Car.ino`), setup guide, design notes and diagrams. The dashboards are set up in the Blynk cloud by following the [setup guide](docs/SETUP_GUIDE.md). |
+
+> The car is controlled through the Blynk cloud, so it needs Wi-Fi with internet access. See [What it cannot do (yet)](#what-it-cannot-do-yet).
 
 ---
 
@@ -28,18 +36,48 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 
 ## Features
 
-- **Two ways to drive:** the Blynk web dashboard and the Blynk IoT mobile app, both live at the same time.
-- **Live telemetry on both dashboards:** distance and motor temperature gauges, a red obstacle LED, and a motor status box that turns green, orange or red for **OK**, **Warm** or **Hot**. On the phone the drive buttons form a D-pad of ▲ ▼ ◀ ▶ around a red **STOP**.
-- **Hold-to-move controls:** Forward, Backward, Left and Right are Push buttons. The car moves only while you hold one.
-- **Variable speed:** a 0–255 slider drives 1 kHz PWM on the L298N enable pins (0 = off; 1–255 is mapped to PWM 90–255 so the motors always get enough drive to turn).
-- **Skid-steer turns:** Left and Right spin the car in place (the two sides run in opposite directions).
-- **Emergency stop:** cuts both motors and blocks all direction input while held.
-- **Obstacle detection:** an HC-SR04 ultrasonic sensor blocks forward driving when something is closer than 25 cm, while backward and turning still work. The live distance shows on both dashboards ([details](docs/HOW_IT_WORKS.md#obstacle-sensor-hc-sr04)).
-- **Motor temperature:** a DHT11/DHT22 on a motor warns on the dashboard above 40 °C and caps the speed at about half above 45 °C until the motor cools ([details](docs/HOW_IT_WORKS.md#motor-temperature-sensor-dht11--dht22)).
-- **Four failsafe layers:** link loss, a 500 ms cloud heartbeat, a 15 s maximum drive time without a new button event, and a 1 s re-arm lockout ([details](docs/HOW_IT_WORKS.md#failsafe-layers)).
-- **No Wi-Fi details in the code:** a WiFiManager captive portal (`RobotCar-Setup`) saves the network from your phone.
-- **Non-blocking firmware:** `BlynkTimer` tasks run the work, and there is no `delay()` call in the sketch. (The one deliberate wait is at boot: it tries the saved Wi-Fi for up to 20 s with the motors off.)
-- **Credentials kept out of git:** the Blynk token lives in a git-ignored `secrets.h`.
+### Driving
+
+| Feature | What it does |
+|---|---|
+| **Phone or browser** | Drive from the Blynk web dashboard or the Blynk IoT app. Both work at the same time. |
+| **Hold to move** | The car moves only while you hold a direction button, and stops when you let go. |
+| **Speed control** | A slider sets the speed. |
+| **Turn on the spot** | Left and Right spin the car in place. |
+
+### Safety
+
+| Feature | What it does |
+|---|---|
+| **Emergency stop** | A red STOP button stops both motors and blocks driving while you hold it. |
+| **Obstacle stop** | An ultrasonic sensor stops the car before it drives into anything closer than 25 cm. You can still reverse or turn away. [More](docs/HOW_IT_WORKS.md#obstacle-sensor-hc-sr04) |
+| **Overheat protection** | A temperature sensor on a motor shows a warning at 40 °C and halves the top speed at 45 °C, until the motor cools down. [More](docs/HOW_IT_WORKS.md#motor-temperature-sensor-dht11--dht22) |
+| **Stops if the connection drops** | The car stops if Wi-Fi or the cloud link is lost, or if the dashboard stops answering for half a second. It also stops after 15 s of holding one button, in case the app froze. [More](docs/HOW_IT_WORKS.md#failsafe-layers) |
+
+### Dashboard
+
+| Feature | What it does |
+|---|---|
+| **Live readings** | Gauges show the distance ahead and the motor temperature. A light turns red when an obstacle blocks the way. |
+| **Motor status at a glance** | A status box shows **OK**, **Warm** or **Hot** in green, orange or red. [More](docs/HOW_IT_WORKS.md#dashboards) |
+
+### Setup and security
+
+| Feature | What it does |
+|---|---|
+| **No Wi-Fi details in the code** | On first start the car opens a setup hotspot. You choose your Wi-Fi network from your phone, and the car remembers it. |
+| **No secrets in git** | The Blynk login token stays in a local `secrets.h` file that is never committed. |
+
+<details>
+<summary><b>Technical details</b></summary>
+
+- **Speed:** the 0–255 slider drives 1 kHz PWM on the L298N enable pins. 0 is off, and 1–255 is mapped to PWM 90–255 so the motors always get enough power to turn.
+- **Turning:** skid-steer. The two sides run in opposite directions.
+- **Failsafes:** four layers. Link loss, a 500 ms cloud heartbeat while moving, a 15 s maximum drive time without a new button event, and a 1 s re-arm lockout after any safety stop.
+- **Non-blocking firmware:** `BlynkTimer` tasks do the work, and the sketch never calls `delay()`. The one deliberate wait is at boot, when it tries the saved Wi-Fi for up to 20 s with the motors off.
+- **Wi-Fi setup:** a WiFiManager captive portal named `RobotCar-Setup`.
+
+</details>
 
 ## System architecture
 
