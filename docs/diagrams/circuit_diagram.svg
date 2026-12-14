@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" width="1500" height="1000" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1500" height="1000" fill="#ffffff"/>
+
+  <!-- ============================ TITLE ============================ -->
+  <text x="750" y="48" text-anchor="middle" font-size="26" font-weight="bold" fill="#212121">ESP8266 Wi-Fi 4WD Robot Car: Wiring Diagram</text>
+  <text x="750" y="76" text-anchor="middle" font-size="15" fill="#546e7a">NodeMCU V3 (ESP-12E) + L298N motor driver + 4 DC gear motors + 2S 18650 battery, controlled through Blynk IoT</text>
+
+  <!-- ============================ WIRES (drawn first, under parts) ============================ -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left motors: + bus (to OUT1) and - bus (to OUT2) -->
+    <path d="M290 155 H380 V385 H290" stroke="#d32f2f" stroke-width="3"/>
+    <path d="M380 280 H519" stroke="#d32f2f" stroke-width="3"/>
+    <path d="M290 185 H340 V355 H290" stroke="#424242" stroke-width="3"/>
+    <path d="M340 340 H372 A8 8 0 0 1 388 340 H519" stroke="#424242" stroke-width="3"/>
+
+    <!-- Right motors: + bus (to OUT3) and - bus (to OUT4) -->
+    <path d="M1230 155 H1140 V385 H1230" stroke="#d32f2f" stroke-width="3"/>
+    <path d="M1001 280 H1140" stroke="#d32f2f" stroke-width="3"/>
+    <path d="M1230 185 H1180 V355 H1230" stroke="#424242" stroke-width="3"/>
+    <path d="M1001 340 H1132 A8 8 0 0 1 1148 340 H1180" stroke="#424242" stroke-width="3"/>
+
+    <!-- Power -->
+    <path d="M560 500 V600 H300 V700" stroke="#d32f2f" stroke-width="5"/>           <!-- Battery + -> 12V -->
+    <path d="M610 500 V640 H380 V700" stroke="#212121" stroke-width="5"/>           <!-- Battery - -> GND -->
+    <path d="M610 640 V800 H746" stroke="#212121" stroke-width="5"/>                <!-- GND -> NodeMCU GND -->
+    <path d="M660 500 V740 H746" stroke="#ef6c00" stroke-width="4"/>                <!-- 5V -> VIN -->
+
+    <!-- Control signals: L298N header -> NodeMCU (straight down) -->
+    <path d="M780 505 V686" stroke="#00acc1" stroke-width="3.5"/>  <!-- ENA - D5 -->
+    <path d="M820 505 V686" stroke="#1e88e5" stroke-width="3.5"/>  <!-- IN1 - D1 -->
+    <path d="M860 505 V686" stroke="#43a047" stroke-width="3.5"/>  <!-- IN2 - D2 -->
+    <path d="M900 505 V686" stroke="#8e24aa" stroke-width="3.5"/>  <!-- IN3 - D3 -->
+    <path d="M940 505 V686" stroke="#6d4c41" stroke-width="3.5"/>  <!-- IN4 - D4 -->
+    <path d="M980 505 V686" stroke="#d81b60" stroke-width="3.5"/>  <!-- ENB - D6 -->
+  </g>
+
+  <!-- Junction dots -->
+  <circle cx="380" cy="280" r="5.5" fill="#d32f2f"/>
+  <circle cx="340" cy="340" r="5.5" fill="#424242"/>
+  <circle cx="1140" cy="280" r="5.5" fill="#d32f2f"/>
+  <circle cx="1180" cy="340" r="5.5" fill="#424242"/>
+  <circle cx="610" cy="640" r="6.5" fill="#212121"/>
+
+  <!-- Wire labels -->
+  <text x="430" y="592" text-anchor="middle" font-size="13" font-weight="bold" fill="#d32f2f">+7.4 to 8.4 V</text>
+  <text x="470" y="660" text-anchor="middle" font-size="13" font-weight="bold" fill="#212121">GND</text>
+  <text x="676" y="820" text-anchor="middle" font-size="12" fill="#212121">common GND</text>
+  <text x="668" y="600" font-size="12" font-weight="bold" fill="#ef6c00">5 V → VIN</text>
+  <text x="668" y="616" font-size="11" fill="#ef6c00">(unplug for USB)</text>
+  <text x="440" y="273" text-anchor="middle" font-size="11" fill="#757575">to OUT1</text>
+  <text x="455" y="333" text-anchor="middle" font-size="11" fill="#757575">to OUT2</text>
+  <text x="1075" y="273" text-anchor="middle" font-size="11" fill="#757575">to OUT3</text>
+  <text x="1075" y="333" text-anchor="middle" font-size="11" fill="#757575">to OUT4</text>
+
+  <!-- ============================ MOTORS ============================ -->
+  <text x="200" y="118" text-anchor="middle" font-size="13" font-weight="bold" fill="#37474f">LEFT SIDE (wired in parallel)</text>
+  <text x="1320" y="118" text-anchor="middle" font-size="13" font-weight="bold" fill="#37474f">RIGHT SIDE (wired in parallel)</text>
+
+  <!-- Front-Left -->
+  <rect x="78" y="126" width="26" height="88" rx="7" fill="#37474f"/>
+  <rect x="110" y="130" width="180" height="80" rx="10" fill="#fff3c4" stroke="#f9a825" stroke-width="2"/>
+  <text x="196" y="165" text-anchor="middle" font-size="14" font-weight="bold" fill="#5d4037">FRONT-LEFT</text>
+  <text x="196" y="185" text-anchor="middle" font-size="12" fill="#6d4c41">DC gear motor</text>
+  <text x="282" y="160" text-anchor="end" font-size="13" font-weight="bold" fill="#d32f2f">+</text>
+  <text x="282" y="190" text-anchor="end" font-size="13" font-weight="bold" fill="#424242">−</text>
+
+  <!-- Back-Left -->
+  <rect x="78" y="326" width="26" height="88" rx="7" fill="#37474f"/>
+  <rect x="110" y="330" width="180" height="80" rx="10" fill="#fff3c4" stroke="#f9a825" stroke-width="2"/>
+  <text x="196" y="365" text-anchor="middle" font-size="14" font-weight="bold" fill="#5d4037">BACK-LEFT</text>
+  <text x="196" y="385" text-anchor="middle" font-size="12" fill="#6d4c41">DC gear motor</text>
+  <text x="282" y="360" text-anchor="end" font-size="13" font-weight="bold" fill="#424242">−</text>
+  <text x="282" y="390" text-anchor="end" font-size="13" font-weight="bold" fill="#d32f2f">+</text>
+
+  <!-- Front-Right -->
+  <rect x="1416" y="126" width="26" height="88" rx="7" fill="#37474f"/>
+  <rect x="1230" y="130" width="180" height="80" rx="10" fill="#fff3c4" stroke="#f9a825" stroke-width="2"/>
+  <text x="1324" y="165" text-anchor="middle" font-size="14" font-weight="bold" fill="#5d4037">FRONT-RIGHT</text>
+  <text x="1324" y="185" text-anchor="middle" font-size="12" fill="#6d4c41">DC gear motor</text>
+  <text x="1238" y="160" font-size="13" font-weight="bold" fill="#d32f2f">+</text>
+  <text x="1238" y="190" font-size="13" font-weight="bold" fill="#424242">−</text>
+
+  <!-- Back-Right -->
+  <rect x="1416" y="326" width="26" height="88" rx="7" fill="#37474f"/>
+  <rect x="1230" y="330" width="180" height="80" rx="10" fill="#fff3c4" stroke="#f9a825" stroke-width="2"/>
+  <text x="1324" y="365" text-anchor="middle" font-size="14" font-weight="bold" fill="#5d4037">BACK-RIGHT</text>
+  <text x="1324" y="385" text-anchor="middle" font-size="12" fill="#6d4c41">DC gear motor</text>
+  <text x="1238" y="360" font-size="13" font-weight="bold" fill="#424242">−</text>
+  <text x="1238" y="390" font-size="13" font-weight="bold" fill="#d32f2f">+</text>
+
+  <!-- ============================ L298N ============================ -->
+  <rect x="500" y="140" width="520" height="380" rx="12" fill="#b71c1c" stroke="#7f0000" stroke-width="2"/>
+  <!-- Heatsink -->
+  <rect x="700" y="160" width="120" height="85" rx="4" fill="#212121"/>
+  <g stroke="#616161" stroke-width="3">
+    <line x1="715" y1="166" x2="715" y2="239"/><line x1="733" y1="166" x2="733" y2="239"/>
+    <line x1="751" y1="166" x2="751" y2="239"/><line x1="769" y1="166" x2="769" y2="239"/>
+    <line x1="787" y1="166" x2="787" y2="239"/><line x1="805" y1="166" x2="805" y2="239"/>
+  </g>
+  <text x="760" y="310" text-anchor="middle" font-size="30" font-weight="bold" fill="#ffffff">L298N</text>
+  <text x="760" y="336" text-anchor="middle" font-size="15" fill="#ffcdd2">Dual H-Bridge Motor Driver</text>
+
+  <!-- Motor output screw terminals -->
+  <rect x="500" y="262" width="38" height="96" rx="4" fill="#1565c0"/>
+  <circle cx="519" cy="280" r="8" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
+  <circle cx="519" cy="340" r="8" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
+  <text x="546" y="285" font-size="13" font-weight="bold" fill="#ffffff">OUT1</text>
+  <text x="546" y="345" font-size="13" font-weight="bold" fill="#ffffff">OUT2</text>
+  <text x="546" y="380" font-size="11" fill="#ffcdd2">Left motors</text>
+
+  <rect x="982" y="262" width="38" height="96" rx="4" fill="#1565c0"/>
+  <circle cx="1001" cy="280" r="8" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
+  <circle cx="1001" cy="340" r="8" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
+  <text x="974" y="285" text-anchor="end" font-size="13" font-weight="bold" fill="#ffffff">OUT3</text>
+  <text x="974" y="345" text-anchor="end" font-size="13" font-weight="bold" fill="#ffffff">OUT4</text>
+  <text x="974" y="380" text-anchor="end" font-size="11" fill="#ffcdd2">Right motors</text>
+
+  <!-- Power screw terminal -->
+  <rect x="540" y="482" width="140" height="38" rx="4" fill="#1565c0"/>
+  <circle cx="560" cy="500" r="8" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
+  <circle cx="610" cy="500" r="8" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
+  <circle cx="660" cy="500" r="8" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
+  <text x="560" y="474" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">12V</text>
+  <text x="610" y="474" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">GND</text>
+  <text x="660" y="474" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">5V</text>
+  <text x="610" y="450" text-anchor="middle" font-size="11" fill="#ffcdd2">5V jumper: ON</text>
+
+  <!-- Logic header -->
+  <rect x="764" y="490" width="232" height="30" rx="3" fill="#212121"/>
+  <g fill="#ffc107">
+    <rect x="774" y="499" width="12" height="12"/><rect x="814" y="499" width="12" height="12"/>
+    <rect x="854" y="499" width="12" height="12"/><rect x="894" y="499" width="12" height="12"/>
+    <rect x="934" y="499" width="12" height="12"/><rect x="974" y="499" width="12" height="12"/>
+  </g>
+  <g font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">
+    <text x="780" y="482">ENA</text><text x="820" y="482">IN1</text><text x="860" y="482">IN2</text>
+    <text x="900" y="482">IN3</text><text x="940" y="482">IN4</text><text x="980" y="482">ENB</text>
+  </g>
+  <text x="880" y="455" text-anchor="middle" font-size="11" fill="#ffcdd2">ENA / ENB jumper caps: REMOVED</text>
+
+  <!-- ============================ NodeMCU ============================ -->
+  <rect x="740" y="680" width="340" height="180" rx="10" fill="#263238" stroke="#000000" stroke-width="2"/>
+  <!-- Top pins (aligned with L298N header) -->
+  <g fill="#ffc107">
+    <rect x="774" y="680" width="12" height="12"/><rect x="814" y="680" width="12" height="12"/>
+    <rect x="854" y="680" width="12" height="12"/><rect x="894" y="680" width="12" height="12"/>
+    <rect x="934" y="680" width="12" height="12"/><rect x="974" y="680" width="12" height="12"/>
+    <rect x="740" y="734" width="12" height="12"/><rect x="740" y="794" width="12" height="12"/>
+  </g>
+  <g text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="13">
+    <text x="780" y="709">D5</text><text x="820" y="709">D1</text><text x="860" y="709">D2</text>
+    <text x="900" y="709">D3</text><text x="940" y="709">D4</text><text x="980" y="709">D6</text>
+  </g>
+  <g text-anchor="middle" fill="#b0bec5" font-size="9.5">
+    <text x="780" y="722">GPIO14</text><text x="820" y="722">GPIO5</text><text x="860" y="722">GPIO4</text>
+    <text x="900" y="722">GPIO0*</text><text x="940" y="722">GPIO2*</text><text x="980" y="722">GPIO12</text>
+  </g>
+  <text x="758" y="745" font-size="12" font-weight="bold" fill="#ffffff">VIN</text>
+  <text x="758" y="805" font-size="12" font-weight="bold" fill="#ffffff">GND</text>
+  <text x="830" y="785" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">NodeMCU V3</text>
+  <text x="830" y="805" text-anchor="middle" font-size="12" fill="#b0bec5">ESP8266</text>
+  <!-- ESP-12E module -->
+  <rect x="895" y="742" width="140" height="104" rx="4" fill="#90a4ae" stroke="#546e7a" stroke-width="1.5"/>
+  <path d="M905 756 h20 v-6 h12 v12 h12 v-12 h12 v12 h12 v-12 h12 v12 h12 v-6 h20" fill="none" stroke="#37474f" stroke-width="2"/>
+  <text x="965" y="805" text-anchor="middle" font-size="14" font-weight="bold" fill="#263238">ESP-12E</text>
+  <text x="965" y="824" text-anchor="middle" font-size="10" fill="#37474f">Wi-Fi 2.4 GHz</text>
+  <!-- USB -->
+  <rect x="1062" y="756" width="34" height="48" rx="4" fill="#b0bec5" stroke="#607d8b" stroke-width="1.5"/>
+  <text x="1079" y="784" text-anchor="middle" font-size="10" font-weight="bold" fill="#263238">USB</text>
+
+  <!-- ============================ BATTERY ============================ -->
+  <rect x="200" y="700" width="280" height="140" rx="12" fill="#eceff1" stroke="#455a64" stroke-width="2"/>
+  <text x="340" y="724" text-anchor="middle" font-size="13" font-weight="bold" fill="#263238">2S 18650 Li-ion pack (7.4 to 8.4 V)</text>
+  <rect x="222" y="740" width="118" height="58" rx="10" fill="#4caf50" stroke="#2e7d32" stroke-width="2"/>
+  <rect x="340" y="756" width="6" height="26" fill="#9e9e9e"/>
+  <text x="281" y="775" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">18650</text>
+  <text x="281" y="790" text-anchor="middle" font-size="10" fill="#e8f5e9">3.7 V</text>
+  <rect x="350" y="740" width="118" height="58" rx="10" fill="#4caf50" stroke="#2e7d32" stroke-width="2"/>
+  <rect x="468" y="756" width="6" height="26" fill="#9e9e9e"/>
+  <text x="409" y="775" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">18650</text>
+  <text x="409" y="790" text-anchor="middle" font-size="10" fill="#e8f5e9">3.7 V</text>
+  <text x="340" y="824" text-anchor="middle" font-size="11" fill="#546e7a">cells in series</text>
+  <text x="290" y="694" text-anchor="end" font-size="16" font-weight="bold" fill="#d32f2f">+</text>
+  <text x="390" y="694" font-size="16" font-weight="bold" fill="#212121">−</text>
+
+  <!-- ============================ LEGEND ============================ -->
+  <rect x="30" y="432" width="250" height="160" rx="8" fill="#fafafa" stroke="#cfd8dc" stroke-width="1.5"/>
+  <text x="45" y="455" font-size="13" font-weight="bold" fill="#263238">LEGEND</text>
+  <g stroke-linecap="round">
+    <line x1="45" y1="475" x2="95" y2="475" stroke="#d32f2f" stroke-width="5"/>
+    <line x1="45" y1="497" x2="95" y2="497" stroke="#212121" stroke-width="5"/>
+    <line x1="45" y1="519" x2="95" y2="519" stroke="#ef6c00" stroke-width="4"/>
+    <line x1="45" y1="539" x2="68" y2="539" stroke="#d32f2f" stroke-width="3"/>
+    <line x1="72" y1="539" x2="95" y2="539" stroke="#424242" stroke-width="3"/>
+    <line x1="45" y1="560" x2="53" y2="560" stroke="#00acc1" stroke-width="3.5"/>
+    <line x1="54" y1="560" x2="62" y2="560" stroke="#1e88e5" stroke-width="3.5"/>
+    <line x1="63" y1="560" x2="71" y2="560" stroke="#43a047" stroke-width="3.5"/>
+    <line x1="72" y1="560" x2="80" y2="560" stroke="#8e24aa" stroke-width="3.5"/>
+    <line x1="81" y1="560" x2="89" y2="560" stroke="#6d4c41" stroke-width="3.5"/>
+    <line x1="90" y1="560" x2="95" y2="560" stroke="#d81b60" stroke-width="3.5"/>
+  </g>
+  <g font-size="12" fill="#37474f">
+    <text x="105" y="479">Battery + (7.4 to 8.4 V)</text>
+    <text x="105" y="501">GND (shared ground)</text>
+    <text x="105" y="523">5 V regulator → VIN</text>
+    <text x="105" y="543">Motor leads (+ / −)</text>
+    <text x="105" y="564">Control signals</text>
+  </g>
+  <circle cx="52" cy="580" r="4.5" fill="#424242"/>
+  <text x="62" y="584" font-size="11" fill="#37474f">= joined</text>
+  <path d="M128 581 H136 A6 6 0 0 1 148 581 H156" fill="none" stroke="#424242" stroke-width="2"/>
+  <text x="162" y="584" font-size="11" fill="#37474f">= crossing, not joined</text>
+
+  <!-- ============================ PIN TABLE ============================ -->
+  <text x="1110" y="592" font-size="14" font-weight="bold" fill="#263238">Pin connections</text>
+  <rect x="1110" y="600" width="360" height="30" fill="#37474f"/>
+  <g font-size="12" font-weight="bold" fill="#ffffff">
+    <text x="1126" y="620">L298N</text><text x="1196" y="620">NodeMCU</text>
+    <text x="1272" y="620">GPIO</text><text x="1326" y="620">Purpose</text>
+  </g>
+  <g fill="#eceff1">
+    <rect x="1110" y="630" width="360" height="28"/><rect x="1110" y="686" width="360" height="28"/>
+    <rect x="1110" y="742" width="360" height="28"/><rect x="1110" y="798" width="360" height="28"/>
+    <rect x="1110" y="854" width="360" height="28"/>
+  </g>
+  <rect x="1110" y="600" width="360" height="282" fill="none" stroke="#90a4ae" stroke-width="1.5"/>
+  <!-- swatches -->
+  <rect x="1114" y="637" width="7" height="14" fill="#00acc1"/>
+  <rect x="1114" y="665" width="7" height="14" fill="#1e88e5"/>
+  <rect x="1114" y="693" width="7" height="14" fill="#43a047"/>
+  <rect x="1114" y="721" width="7" height="14" fill="#8e24aa"/>
+  <rect x="1114" y="749" width="7" height="14" fill="#6d4c41"/>
+  <rect x="1114" y="777" width="7" height="14" fill="#d81b60"/>
+  <rect x="1114" y="805" width="7" height="14" fill="#d32f2f"/>
+  <rect x="1114" y="833" width="7" height="14" fill="#212121"/>
+  <rect x="1114" y="861" width="7" height="14" fill="#ef6c00"/>
+  <g font-size="12" fill="#263238">
+    <text x="1126" y="649" font-weight="bold">ENA</text><text x="1196" y="649">D5</text><text x="1272" y="649">14</text><text x="1326" y="649">Left speed (PWM)</text>
+    <text x="1126" y="677" font-weight="bold">IN1</text><text x="1196" y="677">D1</text><text x="1272" y="677">5</text><text x="1326" y="677">Left direction A</text>
+    <text x="1126" y="705" font-weight="bold">IN2</text><text x="1196" y="705">D2</text><text x="1272" y="705">4</text><text x="1326" y="705">Left direction B</text>
+    <text x="1126" y="733" font-weight="bold">IN3</text><text x="1196" y="733">D3</text><text x="1272" y="733">0 *</text><text x="1326" y="733">Right direction A</text>
+    <text x="1126" y="761" font-weight="bold">IN4</text><text x="1196" y="761">D4</text><text x="1272" y="761">2 *</text><text x="1326" y="761">Right direction B</text>
+    <text x="1126" y="789" font-weight="bold">ENB</text><text x="1196" y="789">D6</text><text x="1272" y="789">12</text><text x="1326" y="789">Right speed (PWM)</text>
+    <text x="1126" y="817" font-weight="bold">12V</text><text x="1196" y="817">–</text><text x="1272" y="817">–</text><text x="1326" y="817">Battery +</text>
+    <text x="1126" y="845" font-weight="bold">GND</text><text x="1196" y="845">GND</text><text x="1272" y="845">–</text><text x="1326" y="845">Battery − / common</text>
+    <text x="1126" y="873" font-weight="bold">5V</text><text x="1196" y="873">VIN</text><text x="1272" y="873">–</text><text x="1326" y="873">Powers NodeMCU</text>
+  </g>
+  <text x="1110" y="902" font-size="11" fill="#546e7a">* Boot-mode pin, driven LOW in setup() (see note 3)</text>
+
+  <!-- ============================ NOTES ============================ -->
+  <text x="40" y="895" font-size="13" font-weight="bold" fill="#263238">NOTES</text>
+  <g font-size="12.5" fill="#37474f">
+    <text x="40" y="917">1. ENA/ENB jumper caps are removed so D5/D6 can control speed with PWM. The L298N 5V regulator jumper stays ON.</text>
+    <text x="40" y="937">2. Unplug the L298N 5V → NodeMCU VIN wire before connecting USB to a PC. Reconnect it to run on battery.</text>
+    <text x="40" y="957">3. D3 (GPIO0) and D4 (GPIO2) must be HIGH at boot. If upload or boot fails, unplug IN3/IN4, flash, then reconnect.</text>
+    <text x="40" y="977">4. If one side spins backward, swap its two motor wires on the OUT terminals (or set INVERT_LEFT/RIGHT in the code).</text>
+  </g>
+</svg>

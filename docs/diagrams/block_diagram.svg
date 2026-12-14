@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 750" width="1500" height="750" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="aBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1e88e5"/></marker>
+    <marker id="aPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8e24aa"/></marker>
+    <marker id="aRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d32f2f"/></marker>
+    <marker id="aOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ef6c00"/></marker>
+    <marker id="aGrey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#455a64"/></marker>
+  </defs>
+  <rect width="1500" height="750" fill="#ffffff"/>
+
+  <text x="750" y="44" text-anchor="middle" font-size="26" font-weight="bold" fill="#212121">ESP8266 Wi-Fi 4WD Robot Car: System Block Diagram</text>
+  <text x="750" y="72" text-anchor="middle" font-size="15" fill="#546e7a">From a button press on the dashboard to the wheels turning, plus the safety heartbeat</text>
+
+  <!-- ===================== ARROWS ===================== -->
+  <g fill="none" stroke-width="3">
+    <!-- User interfaces -> cloud -->
+    <path d="M280 195 L376 250" stroke="#1e88e5" marker-end="url(#aBlue)"/>
+    <path d="M280 335 L376 292" stroke="#1e88e5" marker-end="url(#aBlue)"/>
+    <!-- Cloud <-> router <-> NodeMCU : commands -->
+    <path d="M620 252 H696" stroke="#1e88e5" marker-end="url(#aBlue)"/>
+    <path d="M900 252 H986" stroke="#1e88e5" marker-end="url(#aBlue)"/>
+    <!-- heartbeat (both directions) -->
+    <path d="M986 292 H904" stroke="#8e24aa" stroke-dasharray="8 5" marker-end="url(#aPurple)"/>
+    <path d="M696 292 H624" stroke="#8e24aa" stroke-dasharray="8 5" marker-end="url(#aPurple)"/>
+    <!-- NodeMCU -> L298N control -->
+    <path d="M1250 420 V496" stroke="#1e88e5" marker-end="url(#aBlue)"/>
+    <!-- L298N 5V -> NodeMCU VIN -->
+    <path d="M1110 500 V424" stroke="#ef6c00" stroke-dasharray="8 5" marker-end="url(#aOrange)"/>
+    <!-- Battery -> L298N -->
+    <path d="M920 540 H1081" stroke="#d32f2f" stroke-width="4" marker-end="url(#aRed)"/>
+    <!-- L298N -> motors -->
+    <path d="M1150 580 L1060 626" stroke="#455a64" marker-end="url(#aGrey)"/>
+    <path d="M1310 580 L1370 626" stroke="#455a64" marker-end="url(#aGrey)"/>
+  </g>
+
+  <!-- arrow labels -->
+  <g font-size="12" fill="#37474f">
+    <text x="300" y="205">press = 1</text>
+    <text x="300" y="335">release = 0</text>
+    <text x="658" y="242" text-anchor="middle" fill="#1e88e5" font-weight="bold">commands</text>
+    <text x="658" y="312" text-anchor="middle" fill="#8e24aa">heartbeat</text>
+    <text x="943" y="242" text-anchor="middle" fill="#1e88e5" font-weight="bold">Wi-Fi</text>
+    <text x="943" y="312" text-anchor="middle" fill="#8e24aa">sync 200 ms</text>
+    <text x="1262" y="455" fill="#1e88e5" font-weight="bold">D1–D4: direction</text>
+    <text x="1262" y="471" fill="#1e88e5" font-weight="bold">D5/D6: speed (PWM)</text>
+    <text x="1100" y="455" text-anchor="end" fill="#ef6c00" font-weight="bold">5 V → VIN</text>
+    <text x="1000" y="530" text-anchor="middle" fill="#d32f2f" font-weight="bold">7.4–8.4 V</text>
+  </g>
+
+  <!-- ===================== BLOCKS ===================== -->
+  <!-- User interfaces -->
+  <text x="160" y="132" text-anchor="middle" font-size="13" font-weight="bold" fill="#546e7a">USER CONTROLS</text>
+  <rect x="40" y="150" width="240" height="90" rx="12" fill="#e3f2fd" stroke="#1e88e5" stroke-width="2"/>
+  <text x="160" y="180" text-anchor="middle" font-size="16" font-weight="bold" fill="#0d47a1">Blynk Mobile App</text>
+  <text x="160" y="202" text-anchor="middle" font-size="12" fill="#37474f">Push buttons V0–V3, E-stop V5</text>
+  <text x="160" y="220" text-anchor="middle" font-size="12" fill="#37474f">Speed slider V4</text>
+
+  <rect x="40" y="290" width="240" height="90" rx="12" fill="#e3f2fd" stroke="#1e88e5" stroke-width="2"/>
+  <text x="160" y="320" text-anchor="middle" font-size="16" font-weight="bold" fill="#0d47a1">Blynk Web Dashboard</text>
+  <text x="160" y="342" text-anchor="middle" font-size="12" fill="#37474f">Image Buttons (Push mode)</text>
+  <text x="160" y="360" text-anchor="middle" font-size="12" fill="#37474f">Speed slider V4</text>
+
+  <!-- Cloud -->
+  <rect x="380" y="200" width="240" height="140" rx="16" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/>
+  <text x="500" y="234" text-anchor="middle" font-size="17" font-weight="bold" fill="#311b92">Blynk IoT Cloud</text>
+  <text x="500" y="256" text-anchor="middle" font-size="13" fill="#4527a0">blynk.cloud</text>
+  <text x="500" y="284" text-anchor="middle" font-size="12" fill="#37474f">Stores datastreams V0–V5</text>
+  <text x="500" y="302" text-anchor="middle" font-size="12" fill="#37474f">Forwards events to the car</text>
+  <text x="500" y="320" text-anchor="middle" font-size="12" fill="#37474f">in real time</text>
+
+  <!-- Router -->
+  <rect x="700" y="220" width="200" height="100" rx="12" fill="#e0f2f1" stroke="#00897b" stroke-width="2"/>
+  <text x="800" y="254" text-anchor="middle" font-size="15" font-weight="bold" fill="#004d40">Wi-Fi Router</text>
+  <text x="800" y="274" text-anchor="middle" font-size="12" fill="#37474f">or phone hotspot</text>
+  <text x="800" y="294" text-anchor="middle" font-size="12" fill="#37474f">2.4 GHz + Internet</text>
+
+  <!-- NodeMCU -->
+  <rect x="990" y="105" width="470" height="315" rx="14" fill="#eceff1" stroke="#263238" stroke-width="2.5"/>
+  <text x="1225" y="132" text-anchor="middle" font-size="16" font-weight="bold" fill="#263238">NodeMCU V3 (ESP8266): firmware</text>
+
+  <rect x="1010" y="146" width="430" height="56" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.5"/>
+  <text x="1025" y="170" font-size="13.5" font-weight="bold" fill="#263238">1. Wi-Fi + Blynk client</text>
+  <text x="1025" y="190" font-size="12" fill="#455a64">Blynk.run() receives BLYNK_WRITE(V0–V5) events</text>
+
+  <rect x="1010" y="212" width="430" height="56" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.5"/>
+  <text x="1025" y="236" font-size="13.5" font-weight="bold" fill="#263238">2. Command logic</text>
+  <text x="1025" y="256" font-size="12" fill="#455a64">Last-pressed direction wins · E-stop · speed 1–255 → PWM 90–255</text>
+
+  <rect x="1010" y="278" width="430" height="56" rx="8" fill="#fff8e1" stroke="#ffa000" stroke-width="1.5"/>
+  <text x="1025" y="302" font-size="13.5" font-weight="bold" fill="#e65100">3. Safety task (every 50 ms)</text>
+  <text x="1025" y="322" font-size="12" fill="#455a64">Link check · 500 ms heartbeat timeout · 15 s limit · 1 s lockout</text>
+
+  <rect x="1010" y="344" width="430" height="56" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.5"/>
+  <text x="1025" y="368" font-size="13.5" font-weight="bold" fill="#263238">4. Motor control</text>
+  <text x="1025" y="388" font-size="12" fill="#455a64">moveForward/Backward · turnLeft/Right · stopMotors · applySpeed</text>
+
+  <!-- L298N -->
+  <rect x="1085" y="500" width="280" height="80" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="2"/>
+  <text x="1225" y="532" text-anchor="middle" font-size="16" font-weight="bold" fill="#b71c1c">L298N Dual H-Bridge</text>
+  <text x="1225" y="554" text-anchor="middle" font-size="12" fill="#37474f">Switches battery power to the motors</text>
+
+  <!-- Battery -->
+  <rect x="640" y="500" width="280" height="80" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+  <text x="780" y="532" text-anchor="middle" font-size="16" font-weight="bold" fill="#1b5e20">2S 18650 Battery</text>
+  <text x="780" y="554" text-anchor="middle" font-size="12" fill="#37474f">7.4–8.4 V, powers the whole car</text>
+
+  <!-- Motors -->
+  <rect x="900" y="630" width="260" height="80" rx="12" fill="#fff3c4" stroke="#f9a825" stroke-width="2"/>
+  <text x="1030" y="662" text-anchor="middle" font-size="15" font-weight="bold" fill="#5d4037">Left motors (FL + BL)</text>
+  <text x="1030" y="684" text-anchor="middle" font-size="12" fill="#37474f">OUT1 / OUT2, in parallel</text>
+
+  <rect x="1220" y="630" width="260" height="80" rx="12" fill="#fff3c4" stroke="#f9a825" stroke-width="2"/>
+  <text x="1350" y="662" text-anchor="middle" font-size="15" font-weight="bold" fill="#5d4037">Right motors (FR + BR)</text>
+  <text x="1350" y="684" text-anchor="middle" font-size="12" fill="#37474f">OUT3 / OUT4, in parallel</text>
+
+  <!-- ===================== FLOW + LEGEND ===================== -->
+  <rect x="40" y="440" width="560" height="280" rx="10" fill="#fafafa" stroke="#cfd8dc" stroke-width="1.5"/>
+  <text x="60" y="468" font-size="14" font-weight="bold" fill="#263238">How a command flows</text>
+  <g font-size="12.5" fill="#37474f">
+    <text x="60" y="494">1. Pressing a button sends 1 to blynk.cloud. Releasing it sends 0.</text>
+    <text x="60" y="516">2. The cloud forwards the value to the car over the Internet and Wi-Fi.</text>
+    <text x="60" y="538">3. The firmware chooses a motion and sets the L298N direction pins</text>
+    <text x="78" y="556">(IN1–IN4) and speed pins (ENA/ENB PWM).</text>
+    <text x="60" y="578">4. While moving, the car checks the link every 200 ms. If no reply</text>
+    <text x="78" y="596">arrives within 500 ms, or Wi-Fi/Blynk drops, the motors stop.</text>
+  </g>
+  <g stroke-width="3" fill="none">
+    <line x1="60" y1="630" x2="110" y2="630" stroke="#1e88e5" marker-end="url(#aBlue)"/>
+    <line x1="60" y1="656" x2="110" y2="656" stroke="#8e24aa" stroke-dasharray="8 5" marker-end="url(#aPurple)"/>
+    <line x1="320" y1="630" x2="370" y2="630" stroke="#d32f2f" stroke-width="4" marker-end="url(#aRed)"/>
+    <line x1="320" y1="656" x2="370" y2="656" stroke="#ef6c00" stroke-dasharray="8 5" marker-end="url(#aOrange)"/>
+    <line x1="60" y1="682" x2="110" y2="682" stroke="#455a64" marker-end="url(#aGrey)"/>
+  </g>
+  <g font-size="12" fill="#37474f">
+    <text x="122" y="634">Control data / signals</text>
+    <text x="122" y="660">Safety heartbeat</text>
+    <text x="382" y="634">Battery power</text>
+    <text x="382" y="660">5 V logic power</text>
+    <text x="122" y="686">Motor drive current</text>
+  </g>
+</svg>
