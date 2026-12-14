@@ -1,0 +1,144 @@
+# Setup Guide
+
+This guide takes you from an empty Blynk account to a car driving from your phone.
+
+1. [Blynk setup](#1-blynk-setup)
+2. [Arduino IDE setup](#2-arduino-ide-setup)
+3. [Flash and first boot](#3-flash-and-first-boot)
+4. [Hardware notes](#4-hardware-notes)
+5. [Troubleshooting](#5-troubleshooting)
+
+---
+
+## 1. Blynk setup
+
+Everything below is done at [blynk.cloud](https://blynk.cloud) and in the **Blynk IoT** phone app, both with the same account. The free plan is enough.
+
+### 1.1 Create the template
+1. Go to **Developer Zone → My Templates → + New Template**.
+2. Fill in:
+   - **Name:** `WiFi Robot Car`
+   - **Hardware:** `ESP8266`
+   - **Connection type:** `WiFi`
+3. Click **Done**.
+
+### 1.2 Create the datastreams
+Open **Template → Datastreams → + New Datastream → Virtual Pin** and create these six, then click **Save**:
+
+| Name | Pin | Data type | Min | Max | Default |
+|---|---|---|---|---|---|
+| Forward | V0 | Integer | 0 | 1 | 0 |
+| Backward | V1 | Integer | 0 | 1 | 0 |
+| Left | V2 | Integer | 0 | 1 | 0 |
+| Right | V3 | Integer | 0 | 1 | 0 |
+| Speed | V4 | Integer | 0 | 255 | 200 |
+| Emergency Stop | V5 | Integer | 0 | 1 | 0 |
+
+### 1.3 Web dashboard
+1. Open **Template → Web Dashboard → Edit**.
+2. Add a **Button** widget, open its settings, link it to **Forward (V0)** and set **Mode → Push**.
+3. Duplicate it three times and link the copies to **Backward (V1)**, **Left (V2)** and **Right (V3)**. Check that each one is still in Push mode.
+   - Don't use the **Switch** widget. It toggles on and off, so the car would keep driving after you click.
+4. Duplicate once more for **Emergency Stop (V5)**. Set the labels to `STOP` / `STOPPED` and make it red.
+5. Add a **Slider** linked to **Speed (V4)**, and keep **Send values on release only** turned on.
+6. Click **Save**.
+
+### 1.4 Mobile dashboard
+The phone dashboard can only be built inside the Blynk IoT app.
+
+1. Install **Blynk IoT** (App Store / Google Play) and sign in.
+2. Tap the **wrench icon** to enter Developer Mode, then open the **WiFi Robot Car** template.
+3. Tap **+ → Button**, then set **Datastream: Forward (V0)** and **Mode: Push**.
+4. Repeat for **V1**, **V2**, **V3** and **V5**. Colour the V5 button red under **Design → Style**.
+5. Tap **+ → Slider** and link it to **Speed (V4)** (Send on release: on).
+6. Long-press and drag the widgets into a D-pad, as in [the screenshot](screenshots/mobile-dashboard.png). Optionally name each button under **Design → Labels**.
+7. Tap **✕** to save.
+
+### 1.5 Create the device and get the credentials
+1. Go to **Devices → + New Device → From template → WiFi Robot Car → Create**.
+2. Blynk shows three lines; they are also under **Device Info**:
+   ```cpp
+   #define BLYNK_TEMPLATE_ID   "TMPL..."
+   #define BLYNK_TEMPLATE_NAME "WiFi Robot Car"
+   #define BLYNK_AUTH_TOKEN    "..."
+   ```
+3. In `firmware/WiFi_Robot_Car/`, copy `secrets.example.h` to **`secrets.h`** and paste the three lines into it.
+
+`secrets.h` is listed in `.gitignore`, so the auth token never ends up in git. Never commit it.
+
+---
+
+## 2. Arduino IDE setup
+
+### 2.1 One-time setup
+1. Install **Arduino IDE 2.x**.
+2. In **File → Preferences → Additional boards manager URLs**, add:
+   ```
+   https://arduino.esp8266.com/stable/package_esp8266com_index.json
+   ```
+3. In **Tools → Board → Boards Manager**, install **esp8266 by ESP8266 Community**.
+4. In **Tools → Manage Libraries**, install:
+   - **Blynk** by Volodymyr Shymanskyy (1.x)
+   - **WiFiManager** by tzapu (2.x)
+5. If no COM port appears when the board is plugged in, install the USB-serial driver. Most NodeMCU V3 boards use **CH340**, and some use **CP2102**.
+
+### 2.2 Board settings (Tools menu)
+| Setting | Value |
+|---|---|
+| Board | **NodeMCU 1.0 (ESP-12E Module)** |
+| Upload Speed | 115200 (921600 once uploads are reliable) |
+| CPU Frequency | 80 MHz |
+| Flash Size | 4MB (FS:2MB OTA:~1019KB) |
+| Port | Your board's COM port |
+
+---
+
+## 3. Flash and first boot
+
+1. Open `firmware/WiFi_Robot_Car/WiFi_Robot_Car.ino`. The IDE also opens `secrets.h` as a tab.
+2. Click **Upload**, then open the **Serial Monitor at 115200 baud**.
+3. **First boot (Wi-Fi setup).** The car has no saved network yet, so it opens its own hotspot:
+   ```
+   [WIFI] No saved network yet
+   [SETUP] Setup hotspot started
+   [SETUP] Join Wi-Fi "RobotCar-Setup" (password "robotcar123"), then open http://192.168.4.1
+   ```
+   On your phone, join **RobotCar-Setup** (password `robotcar123`). A setup page opens; if it doesn't, browse to `192.168.4.1`. Tap **Configure WiFi**, pick your **2.4 GHz** network, type its password and tap **Save**.
+4. The car connects and remembers the network across power cycles:
+   ```
+   [SETUP] Saved "HomeWiFi". Setup hotspot closed.
+   [WIFI] Connected  IP: 192.168.1.42  RSSI: -55 dBm
+   [BLYNK] Connected to blynk.cloud
+   [CMD] V4 Speed = 200 (PWM 219)
+   [CMD] V0 Forward = 1
+   [MOTOR] STOP -> FORWARD (PWM 219)
+   ```
+5. The device now shows **Online** in Blynk. Do the first drive test with the **wheels off the ground**.
+
+**Changing networks:** if the saved network can't be reached within 20 s, the setup hotspot opens again by itself. To force it, type `resetwifi` in the Serial Monitor (line ending: *Newline*).
+
+---
+
+## 4. Hardware notes
+
+- **Unplug the L298N `5V → VIN` wire before connecting USB.** Otherwise the battery regulator and USB power the board at the same time.
+- **Flashing stalls at "Connecting…" or the board won't boot when wired:** `D3` (GPIO0) and `D4` (GPIO2) must be HIGH at boot. Unplug the `IN3`/`IN4` wires, flash, then reconnect them. You can also hold **FLASH** while pressing **RST**.
+- **The onboard blue LED is lit when the car is idle.** It shares D4 (IN4), so this is normal.
+- **One side spins backward:** swap that side's motor wires (`OUT1`↔`OUT2` or `OUT3`↔`OUT4`), or set `INVERT_LEFT` / `INVERT_RIGHT = true`.
+- **Left and Right are swapped:** swap the left and right motor pairs on the OUT terminals, or swap the `PIN_IN1/IN2/ENA` and `PIN_IN3/IN4/ENB` constants.
+- **The board resets when the motors start:** the battery is sagging. Charge the 18650 cells and add a 470–1000 µF capacitor across the L298N `12V`/`GND` terminals.
+- **The motors hum but don't turn at low speed:** raise `MIN_DRIVE_PWM`, for example to 120.
+
+---
+
+## 5. Troubleshooting
+
+| Serial message | Fix |
+|---|---|
+| `SSID not found` | The ESP8266 only sees **2.4 GHz** networks. Check the name or switch your hotspot to 2.4 GHz. |
+| `connection failed` | Wrong Wi-Fi password. Wait 20 s for the setup hotspot, or type `resetwifi`, and enter it again. |
+| Setup page doesn't open | Stay connected to **RobotCar-Setup** even if the phone says "no internet", and browse to `http://192.168.4.1`. Turn off mobile data if needed. |
+| `Invalid auth token` | Copy the three lines from **this** device into `secrets.h` again. |
+| `fatal error: secrets.h: No such file` | Copy `secrets.example.h` to `secrets.h` (step 1.5). |
+| `heartbeat timeout` while driving | The network is slow. Raise `FAILSAFE_TIMEOUT_MS` to 800–1000. |
+| `Ignored: safety lockout` | Normal after a safety stop. Release the button and press it again. |
