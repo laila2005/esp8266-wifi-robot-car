@@ -7,7 +7,7 @@
 
 A four-wheel-drive robot car that you drive over Wi-Fi from your phone or a web browser. It stops itself before it hits an obstacle, slows down if a motor gets too hot, and stops automatically if the connection drops.
 
-| | |
+| Part | Details |
 |---|---|
 | **Controller** | NodeMCU V3 (ESP8266) running one Arduino sketch |
 | **Motors** | 4 DC gear motors through an L298N driver |
@@ -28,9 +28,15 @@ A four-wheel-drive robot car that you drive over Wi-Fi from your phone or a web 
 
 ## Screenshots
 
-| Web dashboard (blynk.cloud) | Mobile dashboard (Blynk IoT app) |
-|:---:|:---:|
-| <img src="docs/screenshots/web-dashboard.png" alt="Blynk web dashboard: Forward, Backward, Left, Right and Emergency Stop buttons with an Obstacle LED, then a Speed slider, Distance and Motor Temp gauges and a green Motor Status box reading OK" width="520"> | <img src="docs/screenshots/mobile-dashboard.png" alt="Blynk mobile dashboard: speed slider, Obstacle LED and Status reading OK, a D-pad of arrow buttons around a red STOP button, and Distance and Motor Temp gauges" width="260"> |
+<p align="center">
+  <img src="docs/screenshots/web-dashboard.png" alt="Blynk web dashboard: Forward, Backward, Left, Right and Emergency Stop buttons with an Obstacle LED, then a Speed slider, Distance and Motor Temp gauges and a green Motor Status box reading OK" width="525"><br>
+  <em>Web dashboard (blynk.cloud)</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-dashboard.png" alt="Blynk mobile dashboard: speed slider, Obstacle LED and Status reading OK, a D-pad of arrow buttons around a red STOP button, and Distance and Motor Temp gauges" width="300"><br>
+  <em>Phone dashboard (Blynk IoT app)</em>
+</p>
 
 ---
 
