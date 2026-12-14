@@ -23,7 +23,7 @@ Everything below is done at [blynk.cloud](https://blynk.cloud) and in the **Blyn
 3. Click **Done**.
 
 ### 1.2 Create the datastreams
-Open **Template → Datastreams → + New Datastream → Virtual Pin** and create these six, then click **Save**:
+Open **Template → Datastreams → + New Datastream → Virtual Pin** and create these eight, then click **Save**:
 
 | Name | Pin | Data type | Min | Max | Default |
 |---|---|---|---|---|---|
@@ -33,6 +33,10 @@ Open **Template → Datastreams → + New Datastream → Virtual Pin** and creat
 | Right | V3 | Integer | 0 | 1 | 0 |
 | Speed | V4 | Integer | 0 | 255 | 200 |
 | Emergency Stop | V5 | Integer | 0 | 1 | 0 |
+| Distance | V6 | Integer | 0 | 400 | 0 |
+| Obstacle | V7 | Integer | 0 | 1 | 0 |
+
+For **Distance (V6)**, set **Units** to `Centimeter`. V6 and V7 are written by the car; the dashboard only displays them.
 
 ### 1.3 Web dashboard
 1. Open **Template → Web Dashboard → Edit**.
@@ -41,7 +45,8 @@ Open **Template → Datastreams → + New Datastream → Virtual Pin** and creat
    - Don't use the **Switch** widget. It toggles on and off, so the car would keep driving after you click.
 4. Duplicate once more for **Emergency Stop (V5)**. Set the labels to `STOP` / `STOPPED` and make it red.
 5. Add a **Slider** linked to **Speed (V4)**, and keep **Send values on release only** turned on.
-6. Click **Save**.
+6. Add a **Gauge** linked to **Distance (V6)** and an **LED** linked to **Obstacle (V7)** (red colour).
+7. Click **Save**.
 
 ### 1.4 Mobile dashboard
 The phone dashboard can only be built inside the Blynk IoT app.
@@ -51,8 +56,9 @@ The phone dashboard can only be built inside the Blynk IoT app.
 3. Tap **+ → Button**, then set **Datastream: Forward (V0)** and **Mode: Push**.
 4. Repeat for **V1**, **V2**, **V3** and **V5**. Colour the V5 button red under **Design → Style**.
 5. Tap **+ → Slider** and link it to **Speed (V4)** (Send on release: on).
-6. Long-press and drag the widgets into a D-pad, as in [the screenshot](screenshots/mobile-dashboard.png). Optionally name each button under **Design → Labels**.
-7. Tap **✕** to save.
+6. Tap **+ → Gauge** (or **Value Display**) for **Distance (V6)**, and **+ → LED** for **Obstacle (V7)**.
+7. Long-press and drag the widgets into a D-pad, as in [the screenshot](screenshots/mobile-dashboard.png). Optionally name each button under **Design → Labels**.
+8. Tap **✕** to save.
 
 ### 1.5 Create the device and get the credentials
 1. Go to **Devices → + New Device → From template → WiFi Robot Car → Create**.
@@ -129,6 +135,22 @@ The phone dashboard can only be built inside the Blynk IoT app.
 - **The board resets when the motors start:** the battery is sagging. Charge the 18650 cells and add a 470–1000 µF capacitor across the L298N `12V`/`GND` terminals.
 - **The motors hum but don't turn at low speed:** raise `MIN_DRIVE_PWM`, for example to 120.
 
+### 4.1 HC-SR04 ultrasonic sensor
+
+![HC-SR04 wiring](diagrams/sensor_wiring.png)
+
+| HC-SR04 | Connect to |
+|---|---|
+| VCC | 5 V: the L298N `5V` terminal (the same rail as NodeMCU `VIN`) |
+| Trig | `D0` |
+| Echo | `D7` **through a divider**: Echo → 1 kΩ → D7, and D7 → 2 kΩ → GND |
+| GND | Common GND |
+
+- **Don't connect Echo straight to D7.** The HC-SR04 outputs 5 V on Echo, and ESP8266 pins are rated for 3.3 V. If you don't have a 2 kΩ resistor, use 2.2 kΩ or two 1 kΩ in series. A 3.3 V version (HC-SR04P or RCWL-1601) can be wired directly and powered from `3V3`.
+- **Mount it on the front, facing straight ahead,** with no part of the chassis or wires in front of the two "eyes".
+- **Test it before driving.** Type `sonar` in the Serial Monitor to print the distance once per second (type it again to stop). Move your hand in front of the sensor and check that the number follows.
+- **The car works without the sensor.** If it isn't connected yet, the car drives normally and prints one warning. To switch the sensor off completely, set `SONAR_ENABLED = false`.
+
 ---
 
 ## 5. Troubleshooting
@@ -142,3 +164,6 @@ The phone dashboard can only be built inside the Blynk IoT app.
 | `fatal error: secrets.h: No such file` | Copy `secrets.example.h` to `secrets.h` (step 1.5). |
 | `heartbeat timeout` while driving | The network is slow. Raise `FAILSAFE_TIMEOUT_MS` to 800–1000. |
 | `Ignored: safety lockout` | Normal after a safety stop. Release the button and press it again. |
+| `[SONAR] No echo from HC-SR04` | The sensor isn't answering. Check VCC is 5 V, GND is shared, Trig is on D0, and Echo reaches D7 through the divider. Driving isn't blocked meanwhile. |
+| `Ignored: obstacle ahead` | Something is closer than 25 cm. Reverse or turn away. If nothing is there, check that the chassis isn't in the sensor's view. |
+| Distance stuck or jumping | Soft surfaces (fabric, foam) and steep angles reflect badly. Point the sensor straight ahead and test against a wall. |
