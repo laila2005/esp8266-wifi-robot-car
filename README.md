@@ -5,7 +5,9 @@
 ![Cloud](https://img.shields.io/badge/cloud-Blynk%20IoT-23C48E)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8266) talks to **Blynk IoT** and controls four DC motors through an **L298N** driver. The car has hold-to-move controls, PWM speed control, an emergency stop and four independent failsafe layers.
+A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8266) talks to **Blynk IoT** and controls four DC motors through an **L298N** driver. The car has hold-to-move controls, PWM speed control, an emergency stop and four failsafe layers.
+
+**In 30 seconds:** one Arduino sketch (`firmware/WiFi_Robot_Car/WiFi_Robot_Car.ino`, C++) plus docs and diagrams. There is no app code in this repo: the controls are Blynk dashboards you configure yourself in the Blynk cloud. The car is steered through the Blynk cloud, so it needs Wi-Fi with internet access (see [What it cannot do (yet)](#what-it-cannot-do-yet)).
 
 ---
 
@@ -28,11 +30,12 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 
 - **Two ways to drive:** the Blynk web dashboard and the Blynk IoT mobile app, both live at the same time.
 - **Hold-to-move controls:** Forward, Backward, Left and Right are Push buttons. The car moves only while you hold one.
-- **Variable speed:** a 0–255 slider drives 1 kHz PWM on the L298N enable pins.
+- **Variable speed:** a 0–255 slider drives 1 kHz PWM on the L298N enable pins (0 = off; 1–255 is mapped to PWM 90–255 so the motors always get enough drive to turn).
+- **Skid-steer turns:** Left and Right spin the car in place (the two sides run in opposite directions).
 - **Emergency stop:** cuts both motors and blocks all direction input while held.
-- **Four failsafe layers:** link loss, a 500 ms cloud heartbeat, a 15 s maximum drive time, and a 1 s re-arm lockout ([details](docs/HOW_IT_WORKS.md#failsafe-layers)).
+- **Four failsafe layers:** link loss, a 500 ms cloud heartbeat, a 15 s maximum drive time without a new button event, and a 1 s re-arm lockout ([details](docs/HOW_IT_WORKS.md#failsafe-layers)).
 - **No Wi-Fi details in the code:** a WiFiManager captive portal (`RobotCar-Setup`) saves the network from your phone.
-- **Non-blocking firmware:** `BlynkTimer` tasks run the work, and there is no `delay()` anywhere.
+- **Non-blocking firmware:** `BlynkTimer` tasks run the work, and there is no `delay()` call in the sketch. (The one deliberate wait is at boot: it tries the saved Wi-Fi for up to 20 s with the motors off.)
 - **Credentials kept out of git:** the Blynk token lives in a git-ignored `secrets.h`.
 
 ## System architecture
@@ -116,7 +119,22 @@ The full walkthrough is in [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), and the f
 - [Blynk library](https://github.com/blynkkk/blynk-library) 1.x and [Blynk IoT](https://blynk.io)
 - [WiFiManager](https://github.com/tzapu/WiFiManager) 2.x
 
-The firmware compiles for NodeMCU 1.0 using 31% of flash and 41% of RAM.
+The firmware was compile-checked for NodeMCU 1.0 (ESP-12E) with ESP8266 core 3.1.2, Blynk 1.4.0 and WiFiManager 2.0.17 (see [AI_USAGE.md](AI_USAGE.md)). The flash/RAM usage figures previously quoted here (31% / 41%) come from that earlier compile and were not re-measured when this README was revised.
+
+## What it cannot do (yet)
+
+Gaps found by reading the firmware:
+
+- **Cloud-dependent.** Every command goes phone/browser -> blynk.cloud -> car. There is no local (LAN) control mode, so it will not work without internet access, and latency depends on the cloud round trip.
+- **Continuous driving is capped at 15 s per press.** The 15 s limit counts from the last button press/release, and heartbeat replies do not reset it, so holding one button for more than 15 s stops the car and starts the 1 s lockout (release and press again). This is intentional (`MAX_CONTINUOUS_DRIVE_MS`) but is a real limit.
+- **No sensors.** There is no obstacle detection, line following, camera, battery monitoring or odometry, and the car sends no telemetry back to the dashboard (it only writes `0` to the button pins to clear their state).
+- **No autonomous or recorded driving.** Control is manual, one direction at a time; there are no analog/joystick controls (Push buttons are used on purpose, see [HOW_IT_WORKS](docs/HOW_IT_WORKS.md#why-push-buttons-instead-of-a-joystick)).
+- **The failsafe heartbeat uses Blynk messages** (about 5 requests per second while moving). Long sessions count against the Blynk plan's message quota; the heartbeat can be tuned or disabled in the sketch.
+- **The setup hotspot password is public.** `robotcar123` is hard-coded in the sketch (and in this README), so anyone nearby who knows it can join the setup portal while it is open. Change `SETUP_AP_PASS` before relying on it.
+- **Boot is not instant.** With a saved but unreachable network, the car waits up to 20 s before opening the setup hotspot; while the hotspot is open the car cannot be driven.
+- **Boot-pin wiring.** D3 (GPIO0) and D4 (GPIO2) are used for motor direction, which can interfere with flashing when the L298N is connected.
+- **No automated tests and no recorded test results in the repo.** The only verification stated is a compile check; driving behaviour on the hardware is claimed by the author but no measurements, logs or video are included yet (the demo video is still "coming soon").
+- **Blynk setup is manual.** The template, datastreams and dashboards are not exported to the repo; you recreate them by following [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md).
 
 ## AI usage
 
