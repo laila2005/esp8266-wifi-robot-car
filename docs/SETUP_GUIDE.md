@@ -187,6 +187,8 @@ The phone dashboard can only be built inside the Blynk IoT app.
 
 ## 5. Troubleshooting
 
+### 5.1 Serial Monitor
+
 | Serial message | Fix |
 |---|---|
 | `SSID not found` | The ESP8266 only sees **2.4 GHz** networks. Check the name or switch your hotspot to 2.4 GHz. |
@@ -202,3 +204,19 @@ The phone dashboard can only be built inside the Blynk IoT app.
 | `[TEMP] Motor HOT ... speed limited` | Normal protection. Let the car rest until the temperature drops 3 °C below `TEMP_LIMIT_C`. |
 | Temperature stuck around 0–1 °C | `DHT_MODEL` is `11` but the sensor is a white DHT22. Set it to `22`. (The opposite mistake shows up as "No reading".) |
 | Distance stuck or jumping | Soft surfaces (fabric, foam) and steep angles reflect badly. Point the sensor straight ahead and test against a wall. |
+
+### 5.2 Dashboard
+
+| What you see | Fix |
+|---|---|
+| Device shows **Offline** and the sensor widgets show `–` | The car isn't connected to Blynk. Check the Serial Monitor for `[BLYNK] Connected to blynk.cloud`, then work through the table above. |
+| A web dashboard change doesn't reach the device | Click **Save And Apply**, not just Save, and wait for "Changes applied to 1 device". |
+| The web and phone dashboards look different | They are edited separately. Changing one doesn't change the other; repeat the change in the Blynk app (§1.4). |
+| MOTOR STATUS shows `0`, `1` or `2` instead of OK, Warm or Hot | **Temp Status (V9)** is still an Integer. Change it to an **Enum** with the three values in §1.2, then **Save And Apply**. |
+| MOTOR STATUS shows the word but doesn't change colour | In the web Label settings, turn on **Change color based on value** and check the steps are 0 green, 1 orange, 2 red. |
+| The car keeps driving after you let go of a button | That button is a **Switch**, or in Switch mode. Set it to **Button** with **Mode → Push** (§1.3). |
+| Speed only changes when you release the slider | Normal: **Send values on release only** is on, which saves Blynk messages. |
+| DISTANCE or MOTOR TEMP doesn't move | It is only sent when it changes by 3 cm or 0.5 °C, so a parked car shows a steady value. If it never changes, check that the sensor is wired, and that `SEND_SENSOR_DATA_TO_BLYNK` is `true`. |
+| OBSTACLE stays red | Something is still within 35 cm. Forward unlocks once the path is clear for two readings. Check that the chassis or wires aren't in front of the sensor. |
+| A widget title is cut off (`OBSTAC…`, `MOTOR STATU`) | The widget is too narrow. Widen it by one grid cell, or use a shorter title. |
+| Tapping a widget option opens a **Billing** page | That option needs a paid Blynk plan. Close the page; nothing in this guide needs a paid plan. |
