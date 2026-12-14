@@ -28,7 +28,7 @@ This project used an AI assistant. This file states where it was used, what it p
 | Motor temperature sensor | Added code for a DHT11/DHT22 on a motor at my request, with my chosen behaviour (warn, then slow down): a custom reader for D0/GPIO16, warning and speed-limit thresholds, and dashboard telemetry (V8/V9). Moved the ultrasonic TRIG pin to D8 to free D0. Compile-checked; not yet tested on the car. | `firmware/WiFi_Robot_Car/`, docs and diagrams |
 | Documentation | Drafted the README, the setup guide and the firmware explanation. | `README.md`, `docs/SETUP_GUIDE.md`, `docs/HOW_IT_WORKS.md` |
 | Diagrams | Produced the system block diagram and circuit diagram as SVG and exported them to PNG. | `docs/diagrams/` |
-| Blynk configuration | With my permission and in my signed-in account, created the template, the six datastreams, the web dashboard and the device in the browser. It also built the mobile dashboard by controlling my phone through screen mirroring. | Not in the repo (Blynk cloud) |
+| Blynk configuration | With my permission and in my signed-in account, created the template, the ten datastreams (V0–V9), the web dashboard and the device in the browser. It built the mobile dashboard by controlling my phone through screen mirroring. Later, at my request, it added the sensor widgets to both dashboards and restyled them (titles, colours, arrow buttons, an OK/Warm/Hot status). | Not in the repo (Blynk cloud) |
 | Screenshots | Captured the web and mobile dashboard screenshots, cropped so that no auth token or personal details are visible. | `docs/screenshots/` |
 | Repository | Organised the folder structure, `.gitignore`, license and commit history, and checked that no secrets were committed. | Whole repository |
 

@@ -29,6 +29,7 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 ## Features
 
 - **Two ways to drive:** the Blynk web dashboard and the Blynk IoT mobile app, both live at the same time.
+- **Live telemetry on both dashboards:** distance and motor temperature gauges, a red obstacle LED, and a motor status box that turns green, orange or red for **OK**, **Warm** or **Hot**. On the phone the drive buttons form a D-pad of ▲ ▼ ◀ ▶ around a red **STOP**.
 - **Hold-to-move controls:** Forward, Backward, Left and Right are Push buttons. The car moves only while you hold one.
 - **Variable speed:** a 0–255 slider drives 1 kHz PWM on the L298N enable pins (0 = off; 1–255 is mapped to PWM 90–255 so the motors always get enough drive to turn).
 - **Skid-steer turns:** Left and Right spin the car in place (the two sides run in opposite directions).
