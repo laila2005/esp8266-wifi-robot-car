@@ -57,7 +57,7 @@
 
   <rect x="40" y="290" width="240" height="90" rx="12" fill="#e3f2fd" stroke="#1e88e5" stroke-width="2"/>
   <text x="160" y="320" text-anchor="middle" font-size="16" font-weight="bold" fill="#0d47a1">Blynk Web Dashboard</text>
-  <text x="160" y="342" text-anchor="middle" font-size="12" fill="#37474f">Image Buttons (Push mode)</text>
+  <text x="160" y="342" text-anchor="middle" font-size="12" fill="#37474f">Push buttons V0–V3, E-stop V5</text>
   <text x="160" y="360" text-anchor="middle" font-size="12" fill="#37474f">Speed slider V4</text>
 
   <!-- Cloud -->
