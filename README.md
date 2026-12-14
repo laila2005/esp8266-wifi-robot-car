@@ -105,6 +105,7 @@ The full walkthrough is in [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), and the f
 │   ├── HOW_IT_WORKS.md            # Firmware design and failsafe layers
 │   ├── diagrams/                  # Block diagram and circuit diagram (PNG + editable SVG)
 │   └── screenshots/               # Dashboard screenshots
+├── AI_USAGE.md                    # Where AI assistance was used
 ├── LICENSE
 └── README.md
 ```
@@ -116,6 +117,10 @@ The full walkthrough is in [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md), and the f
 - [WiFiManager](https://github.com/tzapu/WiFiManager) 2.x
 
 The firmware compiles for NodeMCU 1.0 using 31% of flash and 41% of RAM.
+
+## AI usage
+
+An AI assistant helped with parts of this project. [AI_USAGE.md](AI_USAGE.md) lists exactly where it was used and what was done by hand.
 
 ## License
 
