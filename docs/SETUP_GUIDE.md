@@ -36,9 +36,17 @@ Open **Template → Datastreams → + New Datastream → Virtual Pin** and creat
 | Distance | V6 | Integer | 0 | 400 | 0 |
 | Obstacle | V7 | Integer | 0 | 1 | 0 |
 | Motor Temp | V8 | Double | 0 | 80 | 0 |
-| Temp Status | V9 | Integer | 0 | 2 | 0 |
+| Temp Status | V9 | Enum | — | — | OK |
 
-For **Distance (V6)**, set **Units** to `Centimeter`. For **Motor Temp (V8)**, set **Units** to `Celsius` and **Decimals** to `#.#`. V6–V9 are written by the car; the dashboard only displays them. V9 is `0` = OK, `1` = warm (warning), `2` = hot (speed limited).
+For **Distance (V6)**, set **Units** to `Centimeter`. For **Motor Temp (V8)**, set **Units** to `Celsius` and **Decimals** to `#.#`. Make **Temp Status (V9)** an **Enum** with three values, so the dashboard shows words instead of numbers:
+
+| Value | Label | Colour |
+|---|---|---|
+| 0 | OK | green |
+| 1 | Warm | orange |
+| 2 | Hot | red |
+
+`Warm` is a warning; at `Hot` the car limits its speed. V6–V9 are written by the car; the dashboard only displays them.
 
 ### 1.3 Web dashboard
 1. Open **Template → Web Dashboard → Edit**.
@@ -47,9 +55,10 @@ For **Distance (V6)**, set **Units** to `Centimeter`. For **Motor Temp (V8)**, s
    - Don't use the **Switch** widget. It toggles on and off, so the car would keep driving after you click.
 4. Duplicate once more for **Emergency Stop (V5)**. Set the labels to `STOP` / `STOPPED` and make it red.
 5. Add a **Slider** linked to **Speed (V4)**, and keep **Send values on release only** turned on.
-6. Add a **Gauge** linked to **Distance (V6)** and an **LED** linked to **Obstacle (V7)** (red colour).
-7. Add a **Gauge** linked to **Motor Temp (V8)** and a **Value Display** (or **Label**) linked to **Temp Status (V9)**.
-8. Click **Save**.
+6. Add an **LED** linked to **Obstacle (V7)**, title it `OBSTACLE`, colour it red, and put it at the end of the button row. Widen it by one grid cell so the title fits.
+7. Add two **Gauges**: `DISTANCE` linked to **Distance (V6)**, and `MOTOR TEMP` linked to **Motor Temp (V8)** coloured orange.
+8. Add a **Label** linked to **Temp Status (V9)** and title it `MOTOR STATUS`. Centre the content, turn on **Change color based on value**, and check that the colour steps are 0 green, 1 orange, 2 red. Stretch it to the height of the gauges.
+9. Use upper-case titles throughout so they match the buttons. Click **Save And Apply**. The finished layout looks like [this screenshot](screenshots/web-dashboard.png).
 
 ### 1.4 Mobile dashboard
 The phone dashboard can only be built inside the Blynk IoT app.
@@ -59,10 +68,14 @@ The phone dashboard can only be built inside the Blynk IoT app.
 3. Tap **+ → Button**, then set **Datastream: Forward (V0)** and **Mode: Push**.
 4. Repeat for **V1**, **V2**, **V3** and **V5**. Colour the V5 button red under **Design → Style**.
 5. Tap **+ → Slider** and link it to **Speed (V4)** (Send on release: on).
-6. Tap **+ → Gauge** (or **Value Display**) for **Distance (V6)**, and **+ → LED** for **Obstacle (V7)**.
-7. Tap **+ → Gauge** for **Motor Temp (V8)** and **+ → Value Display** for **Temp Status (V9)**.
-8. Long-press and drag the widgets into a D-pad, as in [the screenshot](screenshots/mobile-dashboard.png). Optionally name each button under **Design → Labels**.
-9. Tap **✕** to save.
+6. Tap **+ → LED** for **Obstacle (V7)** (red) and **+ → Labeled Value** for **Temp Status (V9)**. Put them at the top, either side of the D-pad.
+7. Tap **+ → Gauge** twice, for **Distance (V6)** and **Motor Temp (V8)**, and put them under the D-pad. Colour the Motor Temp gauge orange under **Design → Color**.
+8. Long-press and drag the buttons into a D-pad, with V5 in the middle, as in [the screenshot](screenshots/mobile-dashboard.png). Long-press a widget to show its resize handles.
+9. Open each widget's **Design** tab:
+   - **Title**: `FORWARD`, `BACK`, `LEFT`, `RIGHT`, `OBSTACLE`, `STATUS`, `DISTANCE` and `MOTOR TEMP`, centred. Leave V5 without a title.
+   - **Labels** (buttons only): set both OFF and ON to `▲`, `▼`, `◀` or `▶` for the four directions, and `STOP` for V5.
+   - If `OBSTACLE` or `STATUS` is cut off, widen the widget.
+10. Tap **✕** to save.
 
 ### 1.5 Create the device and get the credentials
 1. Go to **Devices → + New Device → From template → WiFi Robot Car → Create**.

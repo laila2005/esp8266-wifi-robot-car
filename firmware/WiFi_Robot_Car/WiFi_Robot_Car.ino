@@ -18,7 +18,7 @@
  *    V6  Distance (cm)   Integer 0-400 (Gauge / Value display)  car -> app
  *    V7  Obstacle        Integer 0-1   (LED)                    car -> app
  *    V8  Motor temp (°C) Double  0-80  (Gauge / Value display)  car -> app
- *    V9  Temp status     Integer 0-2   (0 OK, 1 warm, 2 hot = speed limited)
+ *    V9  Temp status     Enum    0-2   (0 OK, 1 Warm, 2 Hot = speed limited) car -> app
  *
  *  Sensor : HC-SR04 ultrasonic on the front. The car refuses to drive
  *           FORWARD while something is closer than OBSTACLE_STOP_CM;

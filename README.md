@@ -22,7 +22,7 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 
 | Web dashboard (blynk.cloud) | Mobile dashboard (Blynk IoT app) |
 |:---:|:---:|
-| <img src="docs/screenshots/web-dashboard.png" alt="Blynk web dashboard with Forward, Backward, Left, Right, Emergency Stop and Speed widgets" width="520"> | <img src="docs/screenshots/mobile-dashboard.png" alt="Blynk mobile dashboard with a speed slider and a D-pad of push buttons around a red stop button" width="260"> |
+| <img src="docs/screenshots/web-dashboard.png" alt="Blynk web dashboard: Forward, Backward, Left, Right and Emergency Stop buttons with an Obstacle LED, then a Speed slider, Distance and Motor Temp gauges and a green Motor Status box reading OK" width="520"> | <img src="docs/screenshots/mobile-dashboard.png" alt="Blynk mobile dashboard: speed slider, Obstacle LED and Status reading OK, a D-pad of arrow buttons around a red STOP button, and Distance and Motor Temp gauges" width="260"> |
 
 ---
 
@@ -109,10 +109,10 @@ A 4WD robot car driven over Wi-Fi from a phone or a web browser. A NodeMCU (ESP8
 | V3 | Right | Integer | 0–1 | Button (Push) |
 | V4 | Speed | Integer | 0–255 (default 200) | Slider |
 | V5 | Emergency Stop | Integer | 0–1 | Button (Push, red) |
-| V6 | Distance | Integer | 0–400 cm | Gauge or Value Display (car → dashboard) |
-| V7 | Obstacle | Integer | 0–1 | LED (car → dashboard) |
-| V8 | Motor Temp | Double | 0–80 °C | Gauge or Value Display (car → dashboard) |
-| V9 | Temp Status | Integer | 0–2 (OK / warm / hot) | Value Display or LED (car → dashboard) |
+| V6 | Distance | Integer | 0–400 cm | Gauge (car → dashboard) |
+| V7 | Obstacle | Integer | 0–1 | LED, red (car → dashboard) |
+| V8 | Motor Temp | Double | 0–80 °C | Gauge, orange (car → dashboard) |
+| V9 | Temp Status | Enum | 0 OK / 1 Warm / 2 Hot | Label (web) or Labeled Value (phone), coloured by value (car → dashboard) |
 
 ## Quick start
 
